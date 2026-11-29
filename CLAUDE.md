@@ -160,11 +160,11 @@ mesma separação que mantém chave estrangeira fora do diagrama.
 
 | Camada | Tecnologia | Situação |
 |---|---|---|
-| Front-end | React 18 + TypeScript + Vite + TailwindCSS | Em construção |
+| Front-end | React 18 + TypeScript + Vite + TailwindCSS | Pronto (v1.0.0) |
 | Dados | Camada de serviços com implementação simulada | Ver `docs/01` seção 4 |
-| Back-end | NestJS sobre Node.js 22 LTS | Em construção, `docs/07` |
-| Banco | PostgreSQL + Prisma, hospedado no Neon | Em construção, `docs/07` |
-| Hospedagem | Render, servindo front e API no mesmo endereço | Em construção, `docs/07` |
+| Back-end | NestJS sobre Node.js 22 LTS | Pronto (v1.0.0), `docs/07` |
+| Banco | PostgreSQL + Prisma, hospedado no Neon | Pronto (v1.0.0), `docs/07` |
+| Hospedagem | Render, servindo front e API no mesmo endereço | Pronto (v1.0.0), `docs/07` |
 
 Qualidade: ISO/IEC 25010:2023. Método: Kanban com limites de trabalho em progresso.
 
@@ -189,7 +189,7 @@ Qualidade: ISO/IEC 25010:2023. Método: Kanban com limites de trabalho em progre
 
 ## 7. Estado atual
 
-Atualizado em 18/10/2026, lendo o código — não a memória.
+Atualizado em 29/11/2026, na versão v1.0.0, lendo o código — não a memória.
 
 **Concluído**
 - Pré-projeto entregue em 17/08 — não pode mais ser alterado
@@ -227,7 +227,7 @@ Atualizado em 18/10/2026, lendo o código — não a memória.
 - Uma tag por etapa fechada: `entrega-2026-09-14`, `etapa-6`, `etapa-7`, `etapa-8`,
   `etapa-9`
 
-**Em construção — o caminho principal, até 19/10 (`docs/07`, seção 0)**
+**Feito — o caminho principal (itens 1 a 6, até 19/10)** (`docs/07`, seção 0)
 
 Em 16/10, a orientadora pediu o sistema real, **sem nenhum dado fictício no
 site**, com front e backend prontos em 19/10. A seção 0 do `docs/07` vale sobre o

@@ -357,14 +357,16 @@ Levantado em 13/10, depois desta decisão. O detalhe está em
   pré-projeto, E13. O recrutamento — inclusive de **cinco educadores** — começa
   agora.
 
-**Duas decisões aguardam a orientadora:** a data final (23/11 ou 30/11) e a
-Trilha de Autonomia (versão mínima derivada ou desvio declarado). As datas das
-etapas abaixo serão revistas quando ela responder.
+**Duas decisões aguardavam a orientadora:** a data final (23/11 ou 30/11) e a
+Trilha de Autonomia (versão mínima derivada ou desvio declarado). **Resolvidas em
+26/11/2026:** a data final é a banca, em 14/12/2026, e a Trilha entrou na versão
+mínima (item 24, tela 26).
 
 ## 4. Etapas
 
 Hoje é 13/10. A entrega é 23/11. A última semana fica livre para o artigo, os
-slides e o ensaio.
+slides e o ensaio. *(Plano de 13/10. A entrega passou para a banca, em
+14/12/2026; a Etapa 13 abaixo traz o cronograma revisto.)*
 
 ### Etapa 9 · Fundação — até 19/10
 
@@ -420,11 +422,19 @@ sobem. Diagrama de componentes revisado: o que era "previsto" deixa de ser.
 **Pronto quando:** tag `v1.0`, e nenhum arquivo do repositório importa
 implementação simulada.
 
-### Etapa 13 · Entrega — de 16/11 a 23/11
+### Etapa 13 · Entrega — até a banca, em 14/12/2026
 
-Artigo atualizado (6.1.3, limitações, resultados, cronograma, ferramentas e a
-Figura 3), slides, vídeo e ensaio. Uma página institucional, só com dado real e
-citado, **se sobrar tempo**.
+Revista em 29/11/2026. O sistema fechou na versão `v1.0.0` (item 26), com tudo
+o que o pré-projeto prometeu no código.
+
+- **Até 07/12:** o código congela. Depois, só correção de defeito, com teste.
+- **Antes da banca:** avaliação com usuários (SUS e testes de tarefa), artigo
+  atualizado (6.1.3, limitações, resultados com o questionário e os números do
+  item 25, cronograma, ferramentas e a Figura 3), slides, o vídeo de
+  contingência e o ensaio.
+- **Depois do ensaio:** o banco do Neon volta a ficar vazio (`zerar-banco`), e o
+  administrador é recriado, para a banca ver o sistema do zero.
+- A página institucional fica como trabalho futuro.
 
 ---
 

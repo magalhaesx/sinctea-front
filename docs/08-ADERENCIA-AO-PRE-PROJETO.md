@@ -36,12 +36,12 @@ Cada linha traz uma de três propostas: **fazer**, **fazer reduzido** ou **desvi
 | 5.9 | **Verificação automatizada atendida** (item 25): axe-core no CI, sem nenhuma violação, e teclado nos fluxos principais. **Pendentes:** SUS e testes de tarefa com usuários |
 | 5.10 | **Pendente:** viabilidade e ODS (documento). A ODS 8.5 passa a ter a base mínima da tela 26 |
 
-**Metas de validação com número** (item 25; o detalhe está no `docs/06`, seção 8)
+**Metas de validação com número** (itens 25 e 26; o detalhe está no `docs/06`, seção 8)
 
 | Meta | Resultado |
 |---|---|
 | Escopo: 18 de 24 casos de uso, com Ponte e Trilha | 23 casos de uso (UC01 a UC23), com a Ponte e a Trilha mínima |
-| Cobertura ≥ 60% nas regras críticas | Atingida: de 69,7% (escola, ramos) a 99,2% (domínio, linhas). Servidor 80,5% e compartilhado 99,3% das linhas; o front, 29,8%, é verificado no navegador pelo Playwright |
+| Cobertura ≥ 60% nas regras críticas | Atingida, com cada pacote medido pelos próprios testes (corrigido no item 26): nas regras críticas, de 92,5% a 100% das linhas e de 71,2% (escola) a 95,8% dos ramos. Servidor 87,9% e compartilhado 92,5% das linhas; o front, 29,6%, é verificado no navegador pelo Playwright |
 | Offline: 100% de 20 sessões, sem perda nem duplicação | **100%**: 20 sessões, 202 toques, 92 quedas de rede e 41 respostas perdidas; cada toque gravado uma vez, na ordem |
 | Acessibilidade: zero violações críticas ou sérias; teclado | **Zero violações** de qualquer impacto em 180 varreduras (todas as rotas, de cada perfil, em 1280 e 375 px, com e sem alto contraste e texto maior). Teclado: entrar, registrar um toque e autorizar a escola até o fim. Achou e corrigiu o "Pular para o conteúdo" |
 | Desempenho: primeiro conteúdo em menos de 2 s em 3G; instalável | **FCP de 1,8 s** no 3G simulado do Lighthouse, nota 98, só na tela de entrada. Instalável como PWA |
