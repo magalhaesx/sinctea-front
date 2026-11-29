@@ -810,7 +810,7 @@ export interface ObjetivoAcessivel {
 export type MesCivil = string
 
 /**
- * Trilha de autonomia (item 24; objetivo 5.6 do pre-projeto), a mesma resposta
+ * Trilha de autonomia (UC23, item 24; objetivo 5.6 do pre-projeto), a mesma resposta
  * para a clinica e para a familia. Nada de autoria nova: so projecoes do que a
  * equipe ja escreveu, no plano vigente, como foi escrito (regra 4) — nenhum
  * texto gerado, resumido ou reescrito. Montada por montarTrilha

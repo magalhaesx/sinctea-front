@@ -2,7 +2,7 @@ import type { DataIso, MesCivil, SituacaoPlano, StatusObjetivo, TrilhaAutonomia 
 import { diaCivilEm, emDataCivil } from './datas.js'
 
 /**
- * Trilha de autonomia (item 24; objetivo 5.6 do pre-projeto), a mesma no mock
+ * Trilha de autonomia (UC23, item 24; objetivo 5.6 do pre-projeto), a mesma no mock
  * e no servidor. E a versao minima do docs/08: nenhuma autoria nova, so duas
  * projecoes do que a equipe ja escreveu no plano vigente.
  *

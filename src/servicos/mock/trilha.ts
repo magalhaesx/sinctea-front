@@ -4,7 +4,7 @@ export { detalheDaTrilha } from '@sinctea/compartilhado/dominio/trilha'
 import { banco, relogio } from './infra'
 
 /**
- * A trilha de autonomia (item 24) no mock, montada por montarTrilha, a mesma
+ * A trilha de autonomia (UC23, item 24) no mock, montada por montarTrilha, a mesma
  * do servidor: so o plano vigente, e o texto como foi escrito. Quem pede ja
  * passou pelo alcance da clinica ou da familia.
  */

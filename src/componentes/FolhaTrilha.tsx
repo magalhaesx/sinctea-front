@@ -5,7 +5,7 @@ import {
 import type { TrilhaAutonomia } from '../servicos'
 
 /**
- * A folha da trilha de autonomia (tela 26, item 24). A mesma na clinica e na
+ * A folha da trilha de autonomia (tela 26, UC23, item 24). A mesma na clinica e na
  * familia, e a mesma na tela e no papel: o que a pessoa le e o que imprime.
  * As regras de impressao estao em index.css, presas a classe `folha-trilha`,
  * como as da folha do relatorio (tela 10b).

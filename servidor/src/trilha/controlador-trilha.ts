@@ -13,7 +13,7 @@ const LEITURA = {
 } as const
 
 /**
- * A trilha de autonomia (item 24), pelas duas portas, com a mesma resposta: a
+ * A trilha de autonomia (UC23, item 24), pelas duas portas, com a mesma resposta: a
  * da clinica, para a equipe do paciente e a coordenacao, e a da familia, para
  * qualquer responsavel vinculado. A escola, a administracao e quem nao tem
  * vinculo sao recusados — pela marca da rota ou pelo alcance —, e a negativa

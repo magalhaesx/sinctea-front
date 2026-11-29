@@ -718,9 +718,7 @@ em produção (o antigo passo B5) foi cancelada. No código, hoje:
   botão "Trilha de autonomia" na ficha (tela 5) e o link no painel da família
   (tela 15), para o filho escolhido; "Imprimir" leva só a folha — nome,
   *"Emitida em {data}"*, o subtítulo fixo e as duas partes —, como a do
-  relatório (tela 10b). O caso de uso novo é *Consultar a trilha de
-  autonomia*; a caixa o numera UC22, que já é a lista de alunos do professor
-  (regra 2), e o número fica com o Cowork. Testes em
+  relatório (tela 10b). É o UC23, *Consultar a trilha de autonomia*. Testes em
   `servidor/test/trilha.test.ts`, quebras no `docs/06`
 - **Item 25 — a verificação automática** (as metas de validação do `docs/08`;
   números no `docs/06`, seção 8). **Acessibilidade:** o axe (WCAG 2.2 AA:

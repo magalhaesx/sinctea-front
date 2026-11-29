@@ -11,7 +11,7 @@ import { TITULO_DA_TRILHA } from '@sinctea/compartilhado/dominio/trilha'
 import { ErroServico, servicos, type TrilhaAutonomia as Trilha } from '../servicos'
 
 /**
- * Tela 26 · Trilha de autonomia (item 24; objetivo 5.6 do pre-projeto)
+ * Tela 26 · Trilha de autonomia · UC23 (item 24; objetivo 5.6 do pre-projeto)
  * /app/clinica/pacientes/:id/trilha · equipe do paciente e coordenacao
  * /app/familia/filhos/:id/trilha · qualquer responsavel vinculado
  *

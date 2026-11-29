@@ -82,7 +82,7 @@ export interface ServicoPaciente {
    */
   editarResponsavel(pacienteId: string, responsavelId: string, dados: EdicaoResponsavel): Promise<ResponsavelNaFicha>
   /**
-   * A trilha de autonomia (item 24), pela equipe do paciente e pela
+   * A trilha de autonomia (UC23, item 24), pela equipe do paciente e pela
    * coordenacao. A mesma resposta da familia; a leitura entra na auditoria.
    */
   obterTrilhaAutonomia(pacienteId: string): Promise<TrilhaAutonomia>
@@ -200,7 +200,7 @@ export interface ServicoFamilia {
   listarFilhos(filtro?: FiltroPaginacao): Promise<Pagina<FilhoResumo>>
   listarObjetivos(pacienteId: string, filtro?: FiltroPaginacao): Promise<Pagina<ObjetivoAcessivel>>
   /**
-   * A trilha de autonomia (item 24), por qualquer responsavel vinculado, legal
+   * A trilha de autonomia (UC23, item 24), por qualquer responsavel vinculado, legal
    * ou nao. A mesma resposta da clinica; a leitura entra na auditoria.
    */
   obterTrilhaAutonomia(pacienteId: string): Promise<TrilhaAutonomia>

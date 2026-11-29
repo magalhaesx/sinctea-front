@@ -7,7 +7,7 @@ import { exigirPacienteDaFamilia } from '../familia/acesso-familia.js'
 import type { SessaoServidor } from '../http/tipos-http.js'
 
 /**
- * Trilha de autonomia (item 24; objetivo 5.6 do pre-projeto). A mesma
+ * Trilha de autonomia (UC23, item 24; objetivo 5.6 do pre-projeto). A mesma
  * resposta pela clinica e pela familia, montada por montarTrilha, a mesma do
  * mock. So o plano vigente, e o texto como a equipe o escreveu (regra 4).
  *
