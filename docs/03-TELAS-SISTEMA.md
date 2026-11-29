@@ -1,7 +1,7 @@
 # 03 · Telas do sistema
 
-Revisão de 25/10/2026, atualizada em 16/11. A especificação de setembro dizia o
-que construir; esta diz o que existe, conferido no código até o item 19c. Os
+Revisão de 25/10/2026, atualizada em 29/11. A especificação de setembro dizia o
+que construir; esta diz o que existe, conferido no código até o item 25. Os
 textos entre aspas são os que a pessoa lê na tela.
 
 **Situação de cada tela:**
@@ -27,10 +27,10 @@ Nenhuma tela diz "terapeuta". Quem atende aparece pela especialidade:
 
 | Perfil, como aparece | No ar | Só no desenvolvimento |
 |---|---|---|
-| Profissional da clínica | 3, 4, 24, 5, 6, 7, 8, 9, 10 | — |
+| Profissional da clínica | 3, 4, 24, 5, 6, 7, 8, 9, 10, 26 | — |
 | Coordenador clínico | as da clínica, 11, 12 e 13 | — |
 | Administrador | 14, 25 | — |
-| Responsável | 15, 16, 17 | — |
+| Responsável | 15, 16, 17, 26 | — |
 | Professor / AEE | 22, 18, 19 | — |
 | Todos | 20, 21 | — |
 | Sem conta | 1, 2, 23 | — |
@@ -71,8 +71,10 @@ telas do perfil **ativo**. Esconder item de menu não é segurança: quem autori
   Esc, o ✕ e o toque no fundo fecham, e o foco volta ao ☰; escolher uma tela
   fecha; o conteúdo atrás fica inerte; com "Reduzir animação", abre sem
   deslizar;
-- o "Pular para o conteúdo" continua o primeiro item do teclado. Entrar,
-  aceitar convite e definir senha não têm menu.
+- o "Pular para o conteúdo" continua o primeiro item do teclado, e leva o
+  foco ao conteúdo sem trocar a rota (item 25: com o `HashRouter`, o
+  `href="#conteudo"` trocava a rota). Entrar, aceitar convite e definir senha
+  não têm menu.
 
 | Perfil ativo | Itens |
 |---|---|
@@ -117,6 +119,21 @@ outra mostra uma faixa no alto, que recebe o foco:
 - *"A conta desta janela saiu em outra janela. Recarregue a página para entrar
   de novo."*
 
+**Aplicativo instalável** (item 22). O SINCTEA é uma PWA: tem manifesto, ícones
+e um *service worker* que guarda só os arquivos do app (HTML, JS, CSS, fontes e
+ícones), para abrir sem conexão. Ele nunca guarda resposta da API. A fonte,
+Atkinson Hyperlegible, é servida pelo próprio sistema, sem Google Fonts. O
+ícone é provisório: o "S" de SINCTEA, porque o projeto ainda não tem
+logotipo.
+
+- **Versão nova:** *"Nova versão disponível"*, com "Atualizar". Nunca recarrega
+  sozinho. Com toques na fila, *"Atualizando assim que os N toques guardados
+  subirem…"*.
+- **Sair com toques guardados:** *"Sair com toques guardados?"* — *"N toques
+  ainda não subiram. Eles ficam neste aparelho e sobem quando você entrar de
+  novo."*, com "Sair mesmo assim" e "Continuar aqui". O foco começa em
+  "Continuar aqui".
+
 ---
 
 # Acesso
@@ -133,14 +150,19 @@ outra mostra uma faixa no alto, que recebe o foco:
    - Embaixo: "Ou entre com outra conta abaixo. Cada aba fica com a sua."
 3. E-mail, senha e o botão "Entrar". O campo da senha tem o botão de olho
    (item 14, descrito na tela 23).
-4. **"Esqueci minha senha"**. Não leva a outra tela: abre um texto que diz a
-   quem pedir.
-   - Equipe da clínica: à administração, que gera um link para nova senha
-     (tela 14).
-   - Responsável: à coordenação, que gera um link para nova senha (tela 5).
-   - Escola: *"Se você é da escola, peça à clínica: a administração gera um
-     link para você escolher uma nova senha."* (tela 14).
-   - Não há envio de e-mail.
+4. **"Esqueci minha senha"** (item 23). Abre, na própria tela, "Definir uma
+   nova senha": *"Escreva o e-mail da sua conta. Mandamos para ele um link com
+   que você escolhe a nova senha."*, o campo "E-mail da sua conta" e o botão
+   "Enviar o link". Com `?esqueci` no endereço, a tela já abre no pedido.
+   - A resposta é sempre a mesma: *"Se houver uma conta com esse e-mail,
+     enviamos um link para definir uma nova senha. Ele vale por 1 hora."*, com
+     *"Se não chegar em alguns minutos, confira a caixa de spam ou peça à
+     clínica um link para nova senha."*
+   - Nunca revela se o e-mail tem conta: mesmo status, mesma resposta, e o
+     envio acontece depois da resposta.
+   - Só recebe o link a conta ativa que já definiu a senha.
+   - Limites, todos com a mesma resposta: 3 pedidos por e-mail por hora, 10 por
+     IP por hora e 50 envios por dia na clínica inteira.
 5. "Conhecer o SINCTEA", que leva a `/sobre`.
 
 O bloco "Entrar para demonstração" só existe no desenvolvimento, com a
@@ -206,16 +228,17 @@ errar a senha de uma conta que já existe conta no limite de tentativas.
 Ninguém conhece a senha de outra pessoa (`docs/07`, seção 0). Quem cadastra
 entrega um link de uso único, e a própria pessoa escolhe a senha. O mesmo link
 serve à nova senha de quem já tinha senha, sempre com motivo, que vai para a
-trilha:
+trilha, e à recuperação que a própria pessoa pede (item 23):
 
 - o do responsável, só a coordenação gera (item 8, tela 5);
-- o da equipe e o do professor, só a administração gera (item 13, tela 14).
+- o da equipe e o do professor, só a administração gera (item 13, tela 14);
+- a recuperação, a própria pessoa pede em "Esqueci minha senha" (tela 1).
 
-| | Primeiro acesso | Nova senha |
-|---|---|---|
-| Título | "Definir minha senha" | "Escolher uma nova senha" |
-| Subtítulo | "A conta de {nome} ({e-mail}) está pronta. Falta só a sua senha." | "…Ao salvar, a senha anterior deixa de valer e as sessões abertas se encerram." |
-| Botão | "Definir senha e entrar" | "Salvar a nova senha e entrar" |
+| | Primeiro acesso | Nova senha | Recuperação |
+|---|---|---|---|
+| Título | "Definir minha senha" | "Escolher uma nova senha" | "Definir nova senha" |
+| Subtítulo | "A conta de {nome} ({e-mail}) está pronta. Falta só a sua senha." | "Conta de {nome} ({e-mail}). Ao salvar, a senha anterior deixa de valer e as sessões abertas se encerram." | o mesmo da nova senha |
+| Botão | "Definir senha e entrar" | "Salvar a nova senha e entrar" | "Salvar a nova senha e entrar" |
 
 **Campos:** "Crie uma senha", com ao menos 8 caracteres, e "Repita a senha". Se
 as duas não forem iguais: "As duas senhas não conferem."
@@ -237,7 +260,9 @@ campos, e nas telas 1 e 2.
 - vencido (72 horas): *"Peça um novo a quem cadastrou você: a conta continua
   lá, só o link venceu."*;
 - inexistente: *"Se um link mais novo foi enviado, só ele vale."*;
-- conta desativada.
+- conta desativada;
+- recuperação vencida ou usada: "Este link não vale mais", com *"Peça outro em
+  Esqueci minha senha."* e o link para a tela 1.
 
 **Depois de salvar:**
 
@@ -248,9 +273,31 @@ campos, e nas telas 1 e 2.
 
 **Regras:**
 
-- 72 horas, uso único;
+- 72 horas no primeiro acesso e na nova senha; 1 hora na recuperação. Sempre
+  uso único;
 - o banco guarda só o resumo SHA-256 do código;
-- um link novo invalida os anteriores ainda não usados da mesma conta.
+- um link novo invalida os anteriores ainda não usados da mesma conta;
+- depois de uma nova senha ou de uma recuperação, vai um e-mail de
+  confirmação: *"Sua senha do SINCTEA foi alterada em {data} às {hora}
+  (Manaus). Se não foi você, procure a clínica."*
+
+**Por e-mail** (item 23). O envio é pela API do Resend, a partir de
+`nao-responda@sinctea.com.br` (o Render gratuito bloqueia SMTP):
+
+| E-mail | Assunto | Validade dita no texto |
+|---|---|---|
+| Primeiro acesso (telas 5 e 14) | "Seu acesso ao SINCTEA" | 72 horas |
+| Nova senha gerada pela clínica | "Link para nova senha do SINCTEA" | 72 horas |
+| Recuperação | "Nova senha do SINCTEA" | 1 hora |
+| Confirmação | "Sua senha do SINCTEA foi alterada" | — |
+
+- o e-mail leva só o nome da pessoa, para que serve o link, o link, a
+  validade e *"Se você não esperava este e-mail, ignore"* (menos na
+  confirmação). **Nenhum dado de paciente, nem o nome da criança**: o e-mail
+  passa por um serviço fora do Brasil;
+- o link é montado com o endereço configurado no servidor (`URL_PUBLICA`), e
+  nunca com o endereço que chega no pedido, que pode ser forjado;
+- se o envio falhar, a operação conclui e a tela oferece o link para copiar.
 
 ---
 
@@ -301,8 +348,11 @@ campos, e nas telas 1 e 2.
   leitura clínica. Registrada a leitura, o aviso sai da lista, e o histórico
   fica na ficha.
 
-**Só no desenvolvimento:** a contagem de registros aguardando sincronização,
-que depende do registro sem conexão (`docs/07`, seção 3A).
+**Toques guardados neste aparelho** (item 22), contados da fila local da
+conta: *"N toques aguardando sincronização"* — *"Estão guardados neste aparelho
+e sobem assim que a conexão voltar. Você pode continuar registrando
+normalmente."* Aparece também o aviso dos toques que o servidor não aceitou,
+como na tela 7.
 
 **Aceitação:** sem aviso, *"Nenhum aviso novo da escola nos últimos sete
 dias."*, e não uma lista em branco.
@@ -392,7 +442,8 @@ cadastrou. O plano vem depois, na tela 6.
   - campos: nome, e-mail, telefone e parentesco;
   - pergunta: *"É o responsável legal por {nome}?"*. **Nada vem marcado: a
     autoridade legal nunca se presume.**
-  - Conta nova: aparece o link de primeiro acesso, para entregar à pessoa.
+  - Conta nova: o link de primeiro acesso vai por e-mail à pessoa e aparece
+    na tela (item 23).
   - Conta que já existia: *"nenhum link foi gerado"*.
 - **Enquanto a pessoa não definiu a senha:**
   - aparece a etiqueta "Ainda não definiu a senha";
@@ -407,6 +458,10 @@ cadastrou. O plano vem depois, na tela 6.
     *"Se a pessoa esquecer a senha, quem gera o link para nova senha é a
     coordenação."*
 - **O link** aparece uma vez, com "Copiar link":
+  - enviado por e-mail: *"Enviamos o link para {e-mail}."*, e o "Copiar link"
+    fica, com *"Se a pessoa não receber, copie e entregue."* (item 23);
+  - se o envio falhar: *"Não conseguimos enviar o e-mail agora. Copie o link e
+    entregue à pessoa."*;
   - vale 72 horas e uma única vez;
   - *"Ele não aparece de novo: se perder, gere outro."*
 - **Editar dados:**
@@ -520,9 +575,12 @@ novo. A negativa entra na trilha (regra 6).
 **Conteúdo:**
 
 - o número da sessão, a situação e o local;
-- **o estado da conexão, sempre visível**: *"Conectado · cada toque é gravado
-  no servidor"* ou *"Sem conexão · o toque não é gravado até a conexão
-  voltar"*;
+- **o estado da conexão, sempre visível** (item 22):
+  - *"Conectado · cada toque é gravado no servidor"*;
+  - com toques na fila: *"Enviando N toques…"*;
+  - sem conexão: *"Sem conexão · N toques guardados neste aparelho, sobem
+    quando a conexão voltar"*, ou *"Sem conexão · os toques ficam guardados
+    neste aparelho e sobem quando a conexão voltar"*;
 - "Iniciar a sessão" ou "Retomar a sessão". A sessão em andamento ou pausada é
   retomada ao abrir a tela, e "Retomar" volta à mesma sessão, sem criar outra
   (*"Sessão N retomada."*);
@@ -539,7 +597,9 @@ novo. A negativa entra na trilha (regra 6).
   - quatro botões: "Independente", "Com ajuda gestual", "Com ajuda física" e
     "Sem resposta";
   - um toque registra;
-  - "Desfazer" desfaz o último registro da sessão;
+  - "Desfazer" desfaz o último registro da sessão. Se ele ainda está na fila,
+    sai da fila sem ir ao servidor; se já subiu, precisa de conexão: *"Este
+    toque já subiu: desfazer precisa de conexão."*;
 - **contagem desta sessão**, por objetivo, e o medidor "Independência em
   {domínio} nesta sessão";
 - **ocorrência comportamental, registro ABC:** antecedente, comportamento,
@@ -566,8 +626,27 @@ novo. A negativa entra na trilha (regra 6).
   profissional com o paciente, se houver, em vez de criar outra sessão;
 - iniciar um agendamento ou retomar a pausada entra na trilha como alteração,
   com a situação anterior;
-- não há fila sem conexão na versão publicada: sem conexão, o toque não é
-  gravado, e a tela diz isso.
+- **sem conexão** (item 22), só os toques do "Como foi esta tentativa?"
+  continuam. Cada toque ganha no aparelho um id (UUID v7) e o horário, vai
+  primeiro para a fila no IndexedDB e só sai dela quando o servidor confirma.
+  A fila guarda só seis campos (id, conta, sessão, objetivo, resultado e
+  horário), nenhum texto clínico nem nome, e é separada por conta;
+- a fila sobe em ordem, um toque por vez: ao abrir o app, quando a conexão
+  volta, quando a pessoa volta à aba e a cada 30 segundos. O servidor é
+  idempotente pelo id: o mesmo toque enviado duas vezes grava uma só, e o
+  reenvio não deixa linha na trilha. O horário do aparelho tem tolerância de
+  5 minutos, para o futuro e para antes do início da sessão;
+- iniciar, pausar, encerrar e a ocorrência ABC precisam de conexão e da fila
+  vazia, e o botão diz por quê. Por exemplo: *"Encerrar precisa de conexão e de
+  todos os toques enviados. A evolução escrita continua aqui."*;
+- toque recusado pelo servidor sai da fila e aparece em *"Toques não aceitos
+  pelo servidor"*: *"N toques não foram aceitos: {motivo}"*, com "Entendi".
+  Nunca some calado;
+- reabrir a tela sem conexão abre o app, mas não registra: *"Sem conexão com o
+  servidor"* — *"Para registrar, a tela da sessão precisa estar aberta: este
+  aparelho não guarda cópia da sessão, para não guardar dado clínico. Os N
+  toques guardados neste aparelho sobem quando a conexão voltar."*, com
+  "Tentar de novo".
 
 **Aceitação:** desfazer devolve o contador ao valor anterior · trocar de
 objetivo não perde registros · encerrar sem evolução não é possível.
@@ -771,6 +850,48 @@ profissional recebeu".
 `UPDATE`, `DELETE` e `TRUNCATE` (`docs/09`). Uma sessão registrada depois, no
 mesmo período, muda a prévia da tela 10, e não o emitido.
 
+## 26 · Trilha de autonomia · no ar
+`/app/clinica/pacientes/:id/trilha` e `/app/familia/filhos/:id/trilha` ·
+Profissional da clínica, Coordenador clínico, Responsável · UC23 (item 24)
+
+É a versão mínima da Trilha de Autonomia do pré-projeto (objetivo 5.6,
+`docs/08`): nenhum dado novo, só o que a equipe já escreveu, **byte a byte**
+(regra 4). Uma folha só, a mesma nas duas áreas.
+
+**Entrada:** o botão "Trilha de autonomia", o último das ações da ficha (tela
+5), e o link no painel da família (tela 15).
+
+**A folha:**
+
+- título "Trilha de autonomia", o nome do cadastro, *"Emitida em {data}"* e o
+  subtítulo fixo *"Escrito pela equipe clínica. Vale para a escola, o trabalho
+  e outros espaços do dia a dia."*;
+- **"Habilidades que {primeiro nome} já domina"** (o Currículo de Habilidades
+  Funcionais): os objetivos dominados do plano vigente, na redação acessível,
+  cada um com *"✓ desde {mês} de {ano}"*, do mais recente para o mais antigo;
+- **"Como apoiar {primeiro nome}"** (o Perfil de Suporte): os cartões de
+  estratégia dos objetivos do plano vigente, com o título simples, "O que
+  fazer", "O que evitar" e "Sinal de alerta", na ordem em que foram escritos;
+- "Imprimir": a folha vai para o papel sem a barra, o menu e os botões, como o
+  relatório (tela 10b).
+
+**Vazios:** *"Ainda não há habilidades dominadas registradas. Elas aparecem
+aqui quando a equipe confirma o domínio de um objetivo."* e *"A equipe ainda
+não escreveu estratégias para {nome}."*
+
+**Regras:**
+
+- **sem domínio, sem redação técnica, sem percentual, sem nível de suporte**:
+  a área da família nunca recebe o domínio (tela 15), e a folha é o que a
+  família leva para fora. O servidor nem lê esses campos;
+- o mês do domínio, e não o instante, no calendário de Manaus (minimização);
+- quem lê: a equipe do paciente, a coordenação e qualquer responsável
+  vinculado, legal ou não. A escola, a administração e quem não tem vínculo
+  recebem *"Esta trilha não é do seu alcance"*, e a negativa entra na trilha;
+- cada leitura deixa uma linha na trilha, com o paciente: *"Trilha de
+  autonomia: N habilidades dominadas e M estratégias."* — conta, sem copiar o
+  texto.
+
 ---
 
 # Coordenação
@@ -970,8 +1091,9 @@ ao servidor.
   (item 21);
 - *"Esta tela cadastra apenas a equipe da clínica. O responsável nasce do
   vínculo com o paciente, e o professor, do convite da família."*;
-- a conta nasce sem senha conhecida. O administrador recebe o link de primeiro
-  acesso para entregar (tela 23).
+- a conta nasce sem senha conhecida. O link de primeiro acesso vai por e-mail
+  à pessoa e aparece para o administrador, com "Copiar link", como na tela 5
+  (item 23). O link para nova senha, com motivo, também vai por e-mail.
 
 **Lista:**
 
@@ -1072,6 +1194,8 @@ mais antigo.
     (item 20);
   - um medidor de frequência em palavras;
   - "Já consegue sozinho" quando o objetivo foi dominado;
+- o link **"Trilha de autonomia"**, no fim de "Como está indo", para o filho
+  escolhido (tela 26, item 24);
 - **"Atividades desta semana"** (item 15): as atividades ativas, cada uma com
   o título, a frequência em palavras e o botão "Abrir e registrar". Sem
   atividade: *"Nenhuma atividade para fazer em casa agora. Quando a equipe
@@ -1341,10 +1465,13 @@ As perguntas frequentes por perfil ainda não existem.
 As seis divergências achadas na revisão de 25/10 foram corrigidas no item 10
 (`150b9b5`). Ficam para depois:
 
-- envio de e-mail;
-- o que ainda é só do desenvolvimento, na tela 3: a contagem de registros
-  aguardando sincronização, que depende do registro sem conexão (`docs/07`,
-  seção 3A);
+- o convite escolar por e-mail: a família continua entregando o link
+  (item 23);
+- sem conexão, só os toques: a ocorrência ABC precisa de conexão, e reabrir a
+  sessão sem conexão não registra (item 22);
+- o aviso dos toques recusados fica só na aba: fechá-la antes do "Entendi"
+  perde o aviso (item 22);
+- o ícone do app é provisório: o projeto não tem logotipo (item 22);
 - motivo do cancelamento e a coordenação agendar para outro profissional
   (item 19b);
 - revisar um plano vigente. A família e a escola leem só o plano vigente,

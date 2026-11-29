@@ -1,6 +1,6 @@
 # 09 · Dicionário de dados
 
-Gerado em 16/11/2026 do catálogo do PostgreSQL 17, depois das 12 migrações do repositório (`20261015022852_inicial`, `20261015031253_caminhos_coerentes`, `20261015034333_chaves_compostas_sem_cascata`, `20261016004020_sessao_e_acesso_inicial`, `20261016022012_convite_token_resumo`, `20261017213654_evolucao_da_sessao`, `20261018231000_link_de_nova_senha`, `20261028203000_execucao_uma_por_dia`, `20261028230000_atividade_limites`, `20261029150000_auditoria_ordem`, `20261115230000_agendamento`, `20261116120000_fuso_do_banco`). **Não se edita à mão:** muda o esquema, gera de novo.
+Gerado em 29/11/2026 do catálogo do PostgreSQL 17, depois das 13 migrações do repositório (`20261015022852_inicial`, `20261015031253_caminhos_coerentes`, `20261015034333_chaves_compostas_sem_cascata`, `20261016004020_sessao_e_acesso_inicial`, `20261016022012_convite_token_resumo`, `20261017213654_evolucao_da_sessao`, `20261018231000_link_de_nova_senha`, `20261028203000_execucao_uma_por_dia`, `20261028230000_atividade_limites`, `20261029150000_auditoria_ordem`, `20261115230000_agendamento`, `20261116120000_fuso_do_banco`, `20261125120000_recuperacao_de_senha`). **Não se edita à mão:** muda o esquema, gera de novo.
 
 O significado de cada coluna está escrito a partir de `compartilhado/src/tipos.ts`, do `schema.prisma` e das regras do `CLAUDE.md`. O tipo, a nulidade, as chaves, as restrições, os índices e os gatilhos saem do próprio banco. O DER está em `docs/uml/SINCTEA_DER.svg` (todas as colunas) e `docs/uml/SINCTEA_DER_chaves.svg` (só as chaves).
 
@@ -25,7 +25,7 @@ O significado de cada coluna está escrito a partir de `compartilhado/src/tipos.
 | `desempenho` | `SOZINHO` fez sozinho · `COM_AJUDA` fez com ajuda · `NAO_QUIS` não quis fazer |
 | `destinatario` | `PROFISSIONAIS` a equipe · `FAMILIA` a família |
 | `escopo_acesso` | `CARTAO_ESTRATEGIA` ver o cartão de estratégias · `REGISTRO_OCORRENCIA` registrar ocorrência |
-| `finalidade_acesso` | `PRIMEIRO_ACESSO` a conta ainda não tem senha · `NOVA_SENHA` a coordenação gerou para o responsável redefinir a senha |
+| `finalidade_acesso` | `PRIMEIRO_ACESSO` a conta ainda não tem senha · `NOVA_SENHA` a clínica gerou, com motivo, para a pessoa redefinir a senha (a coordenação, para o responsável; a administração, para a equipe e o professor) · `RECUPERACAO` a própria pessoa pediu em "Esqueci minha senha"; vale 1 hora |
 | `origem` | `CLINICA` na clínica · `CASA` em casa · `ESCOLA` na escola |
 | `origem_auditoria` | `CLINICA` área da clínica · `FAMILIA` área da família · `ESCOLA` área da escola · `SISTEMA` o próprio sistema |
 | `perfil` | `TERAPEUTA` profissional que atende · `COORDENADOR` coordenação clínica · `ADMINISTRADOR` gestão de usuários · `RESPONSAVEL` familiar · `PROFESSOR` professor da escola |
@@ -240,7 +240,7 @@ Sessão terapêutica conduzida por um profissional.
 | `fim` | timestamptz(3) | sim |  | Fim real. |
 | `local` | text | não |  | Onde acontece: sala, domicílio, escola. "Clínica" na sessão sem agendamento. |
 | `situacao` | situacao_sessao | não |  | Situação da sessão. |
-| `statusSync` | status_sync | não |  | Se o registro feito sem conexão já subiu ao servidor. |
+| `statusSync` | status_sync | não |  | No servidor, sempre `SINCRONIZADO`: o que ainda não subiu fica na fila do aparelho (item 22), e não no banco. |
 | `evolucao` | text | sim |  | Evolução do atendimento, escrita pelo profissional ao encerrar (registro documental, Resolução CFP nº 001/2009). Nunca gerada. Só a equipe do paciente e a coordenação a leem; nunca a família nem a escola. |
 
 **Restrições e índices**
@@ -624,7 +624,7 @@ Link de definir senha: a pessoa define a própria senha, e quem gerou o link nun
 | `expiraEm` | timestamptz(3) | não |  | Até quando pode ser usado: 72 horas depois de gerado. |
 | `usadoEm` | timestamptz(3) | sim |  | Quando a senha foi definida. Nulo enquanto não foi usado. |
 | `avisadoEm` | timestamptz(3) | sim |  | Quando a pessoa deu ciência do aviso de que a senha foi redefinida pela clínica («Entendi»). Só em link de nova senha já usado; até lá, o aviso continua aparecendo. |
-| `finalidade` | finalidade_acesso | não |  | Para que serve o link: primeiro acesso ou nova senha. Os links gerados antes de 18/10 são de primeiro acesso. |
+| `finalidade` | finalidade_acesso | não |  | Para que serve o link: primeiro acesso, nova senha gerada pela clínica ou recuperação pedida pela própria pessoa. Os links gerados antes de 18/10 são de primeiro acesso. |
 | `geradoPorId` | uuid | sim | FK | Quem da coordenação gerou o link de nova senha, para o aviso dizer o nome. Preenchida se, e só se, o link é de nova senha. O motivo não fica aqui: vai para a trilha de auditoria. |
 
 **Restrições e índices**

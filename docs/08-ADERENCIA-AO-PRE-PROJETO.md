@@ -3,7 +3,7 @@
 **O que o pré-projeto prometeu, o que existe hoje e o que se propõe**
 
 SINCTEA · Eduardo da Cruz Monteiro e Lucas Magalhães Pinto · orientadora: Profa. Luana Leal
-Levantamento de 13/10/2026, feito a partir do pré-projeto entregue em 17/08/2026 e do código do repositório.
+Levantamento de 13/10/2026, feito a partir do pré-projeto entregue em 17/08/2026 e do código do repositório. **Revisto em 29/11/2026** (seção logo abaixo); o resto do documento é o levantamento original.
 
 ---
 
@@ -14,6 +14,41 @@ A banca avalia o trabalho contra o pré-projeto. O pré-projeto fixou dez objeti
 O que não couber precisa aparecer na monografia como **desvio declarado e justificado** — e a orientadora precisa concordar com cada desvio **antes** da defesa, não durante. É para isso que este documento serve.
 
 Cada linha traz uma de três propostas: **fazer**, **fazer reduzido** ou **desvio declarado**.
+
+---
+
+## Revisão de 29/11/2026 — onde cada promessa chegou
+
+**As duas decisões estão tomadas.** A data final é a **banca, em 14/12/2026**. A Trilha de Autonomia entrou na **versão mínima** proposta abaixo, por decisão do Lucas em 26/11/2026 (item 24, tela 26), com uma diferença: as habilidades saem em ordem de data, **sem o domínio**, porque a área da família nunca recebe o domínio e a folha é o que a família leva para fora.
+
+**Objetivos específicos**
+
+| Nº | Situação em 29/11 |
+|---|---|
+| 5.1 | Requisitos e regras atendidos. **Pendente:** a matriz de rastreabilidade (documento, fora do código) |
+| 5.2 | **Pendente:** BPMN (documento) |
+| 5.3 | Classes (revisão de 16/11), DER e dicionário gerados do próprio banco (`docs/09`). **Pendentes:** C4, estados do Objetivo e a revisão dos diagramas de casos de uso e de sequência, que são de 10/09 — o de casos de uso ainda não tem o UC22 (Meus alunos) nem o UC23 (Trilha de autonomia) |
+| 5.4 | **Atendido, reduzido** (item 22): PWA instalável e os toques do registro de sessão sem conexão, com fila no aparelho e chave de idempotência gerada nele. Limites na tela 7 do `docs/03` |
+| 5.5 | **Atendido**, no servidor (telas 2, 17, 18, 19 e 22, e os avisos da escola na clínica) |
+| 5.6 | **Atendido na versão mínima** (item 24): Currículo de Habilidades Funcionais e Perfil de Suporte, só com o que a equipe escreveu |
+| 5.7 | **Atendido:** argon2id, sessão no servidor, controle por perfil e atributo, consentimento, auditoria imutável, publicação no Render e no Neon, recuperação de senha por e-mail (item 23). **Desvios declarados:** uma instituição só; TOTP como trabalho futuro |
+| 5.8 | Evolução (tela 8) e risco de evasão (tela 11, "pacientes sem sessão") atendidos. Adesão: contagem por atividade na tela 9, sem painel próprio. **Desvio declarado:** sobrecarga do cuidador |
+| 5.9 | **Verificação automatizada atendida** (item 25): axe-core no CI, sem nenhuma violação, e teclado nos fluxos principais. **Pendentes:** SUS e testes de tarefa com usuários |
+| 5.10 | **Pendente:** viabilidade e ODS (documento). A ODS 8.5 passa a ter a base mínima da tela 26 |
+
+**Metas de validação com número** (item 25; o detalhe está no `docs/06`, seção 8)
+
+| Meta | Resultado |
+|---|---|
+| Escopo: 18 de 24 casos de uso, com Ponte e Trilha | 23 casos de uso (UC01 a UC23), com a Ponte e a Trilha mínima |
+| Cobertura ≥ 60% nas regras críticas | Atingida: de 69,7% (escola, ramos) a 99,2% (domínio, linhas). Servidor 80,5% e compartilhado 99,3% das linhas; o front, 29,8%, é verificado no navegador pelo Playwright |
+| Offline: 100% de 20 sessões, sem perda nem duplicação | **100%**: 20 sessões, 202 toques, 92 quedas de rede e 41 respostas perdidas; cada toque gravado uma vez, na ordem |
+| Acessibilidade: zero violações críticas ou sérias; teclado | **Zero violações** de qualquer impacto em 180 varreduras (todas as rotas, de cada perfil, em 1280 e 375 px, com e sem alto contraste e texto maior). Teclado: entrar, registrar um toque e autorizar a escola até o fim. Achou e corrigiu o "Pular para o conteúdo" |
+| Desempenho: primeiro conteúdo em menos de 2 s em 3G; instalável | **FCP de 1,8 s** no 3G simulado do Lighthouse, nota 98, só na tela de entrada. Instalável como PWA |
+| Auditoria: 100% das leituras e escritas sobre dado sensível | Atendida pelo interceptador, com o gatilho que torna a trilha imutável |
+| SUS, tempo de registro, professor em 30 s, participação | **Pendentes:** dependem da avaliação com usuários |
+| Indicadores: três painéis | Dois de três; a sobrecarga do cuidador é desvio declarado |
+| Otimização processual e viabilidade | **Pendentes:** dependem do BPMN e do 5.10 |
 
 ---
 
@@ -92,10 +127,10 @@ No servidor, isso é barato: um interceptador registra toda leitura e escrita de
 | Pré-projeto | Proposta |
 |---------|----------------|
 | React 18, TypeScript, Vite, TailwindCSS | Atendido |
-| vite-plugin-pwa, Workbox, Service Worker, IndexedDB com Dexie.js | Com o 5.4 reduzido |
-| **Node.js 20** com NestJS e OpenAPI | **Node.js 22** — o 20 deixou de ter suporte em 30/04/2026. NestJS em construção. OpenAPI pelo módulo `@nestjs/swagger`: fazer |
+| vite-plugin-pwa, Workbox, Service Worker, IndexedDB com Dexie.js | Service worker e IndexedDB, **escritos à mão** (item 22): o código do cache fica inteiro à vista e nunca guarda resposta da API. Desvio menor |
+| **Node.js 20** com NestJS e OpenAPI | **Node.js 22** — o 20 deixou de ter suporte em 30/04/2026. NestJS atendido. OpenAPI atendido: `docs/api/openapi.json`, gerado do código pelo `@nestjs/swagger` (item 25), com a interface só no desenvolvimento |
 | PostgreSQL 16 com Prisma | Atendido, no Neon |
-| Vitest, Supertest, Playwright, axe-core | Vitest atendido. Supertest com a API. Playwright e axe-core: fazer |
+| Vitest, Supertest, Playwright, axe-core | Atendidos: Vitest, com cobertura; Playwright e axe-core no CI (item 25) |
 | Git, GitHub, GitHub Actions | Atendido |
 | Mermaid e draw.io | Diagramas gerados por código, em SVG. Desvio menor: o resultado é o mesmo, e o código do diagrama fica versionado |
 | Figma e guia de estilo acessível | Guia de estilo em `docs/02-DESIGN-SYSTEM.md`, aplicado no código. Desvio menor |
@@ -103,7 +138,7 @@ No servidor, isso é barato: um interceptador registra toda leitura e escrita de
 | Recharts ou Chart.js, com alternativa textual | Gráficos próprios em SVG, com tabela alternativa. Desvio menor |
 | JWT com refresh rotativo, Argon2id, RBAC/ABAC e TOTP | Argon2id e controle por perfil e atributo: atendidos. **JWT substituído por sessão no servidor** com cookie `httpOnly`: front e API no mesmo endereço, e encerrar uma sessão tem efeito imediato. TOTP: trabalho futuro |
 | Redis com BullMQ | **Desvio:** não há processamento assíncrono no escopo entregue. A fila do offline fica no aparelho |
-| Docker, Render ou Railway, PostgreSQL gerenciado (Neon ou Supabase), armazenamento S3 | **Render e Neon, exatamente o previsto.** Docker: fazer (o Render implanta a partir do Dockerfile). S3: desvio — não há arquivo a guardar |
+| Docker, Render ou Railway, PostgreSQL gerenciado (Neon ou Supabase), armazenamento S3 | **Render e Neon, exatamente o previsto.** Docker: atendido (o Render implanta a partir do Dockerfile). S3: desvio — não há arquivo a guardar |
 | pdfmake ou Puppeteer | **Desvio:** o relatório emitido é guardado com o conteúdo e o resumo criptográfico, e a impressão em PDF é feita pelo navegador |
 
 ---
@@ -111,5 +146,5 @@ No servidor, isso é barato: um interceptador registra toda leitura e escrita de
 ## Também precisa aparecer na monografia
 
 - **O nome mudou.** O pré-projeto se chama **Percurso**; o sistema entregue se chama **SINCTEA**. A monografia precisa registrar a mudança e a razão.
-- **A avaliação com usuários tem dia marcado** — E13, 23/11 — e depende de recrutar profissionais e, sobretudo, **cinco educadores**. O recrutamento precisa começar agora.
+- **A avaliação com usuários** (SUS e testes de tarefa) precisa acontecer antes da banca, em 14/12, e depende de recrutar profissionais e, sobretudo, **cinco educadores**.
 - **Contingência.** O pré-projeto já prevê congelar o código na E13 e gravar um vídeo da demonstração, para o caso de a nuvem falhar no dia. Fica mantido.
