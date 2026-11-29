@@ -38,6 +38,18 @@ function semMockNoPacote(): Plugin {
   }
 }
 
+/**
+ * O recorte da cobertura de cada pacote (item 25, revisto no item 26):
+ * verificacao/cobertura.mjs mede um pacote por execucao, pelos proprios testes,
+ * e diz qual em COBERTURA_DE. Sem ela, os tres juntos.
+ */
+const COBERTURA_DE: Record<string, string[]> = {
+  front: ['src/**/*.{ts,tsx}'],
+  compartilhado: ['compartilhado/src/**/*.ts'],
+  servidor: ['servidor/src/**/*.ts', 'servidor/prisma/**/*.ts'],
+}
+const pacoteDaCobertura = process.env.COBERTURA_DE
+
 // base relativo: o mesmo build funciona na raiz, servido pelo Nest (docs/07,
 // D3), ou em qualquer outro caminho, sem precisar reconfigurar.
 export default defineConfig({
@@ -59,8 +71,8 @@ export default defineConfig({
       'servidor',
       'verificacao',
     ],
-    // Item 25: "npm run test:cobertura". Com projetos, a cobertura e uma so,
-    // configurada aqui. O limite de 60% (linhas e ramos) vale no dominio do
+    // Item 25: "npm run test:cobertura" (verificacao/cobertura.mjs), um pacote
+    // por execucao, com a configuracao daqui. O limite de 60% (linhas e ramos) vale no dominio do
     // compartilhado e nos modulos do servidor que aplicam as seis regras:
     // acesso, consentimento (familia), escola, auditoria e autenticacao. O
     // resto e medido e informado, sem limite.
@@ -69,9 +81,9 @@ export default defineConfig({
       // Sem isto, o arquivo que nenhum teste carrega (as telas, por exemplo)
       // aparecia com uma linha so, coberta: 100% em vez de 0%.
       experimentalAstAwareRemapping: true,
-      reportsDirectory: 'relatorios/cobertura',
+      reportsDirectory: `relatorios/cobertura${pacoteDaCobertura ? `/${pacoteDaCobertura}` : ''}`,
       reporter: ['text-summary', 'html', 'json-summary'],
-      include: ['src/**/*.{ts,tsx}', 'compartilhado/src/**/*.ts', 'servidor/src/**/*.ts', 'servidor/prisma/**/*.ts'],
+      include: pacoteDaCobertura ? COBERTURA_DE[pacoteDaCobertura] : Object.values(COBERTURA_DE).flat(),
       exclude: ['**/*.test.{ts,tsx}', '**/*.d.ts', 'servidor/src/gerado/**', 'src/main.tsx'],
       thresholds: {
         'compartilhado/src/dominio/**': { lines: 60, branches: 60 },

@@ -243,7 +243,7 @@ function gerarToken(): string {
  * SHA-256, que so responde por Promise, e os dados sao montados de forma
  * sincrona. Esta promessa preenche todos uma vez.
  *
- * TODO METODO QUE DEVOLVE ConsentimentoDetalhe PRECISA ESPERAR POR ELA —
+ * Todo metodo que devolve ConsentimentoDetalhe precisa esperar por ela —
  * senao a tela recebe um consentimento com hashTermo vazio e "Ver o termo que
  * aceitei" nao tem o que reconstruir.
  */

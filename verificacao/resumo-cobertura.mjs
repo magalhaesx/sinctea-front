@@ -1,15 +1,20 @@
 /**
- * O resumo da cobertura (item 25), depois de "vitest run --coverage": linhas
- * e ramos de cada pacote e de cada modulo das regras criticas, somados a
- * partir de relatorios/cobertura/coverage-summary.json. Vai para o log e, no
+ * O resumo da cobertura (item 25), depois de verificacao/cobertura.mjs: linhas
+ * e ramos de cada pacote, medido pelos proprios testes, e de cada modulo das
+ * regras criticas, a partir de relatorios/cobertura/<pacote>/coverage-summary.json. Vai para o log e, no
  * CI, para o resumo do run. Quem reprova abaixo de 60% e o proprio vitest
  * (vite.config.ts, coverage.thresholds); aqui so se informa.
  */
-import { appendFileSync, readFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 
 const RAIZ = resolve(import.meta.dirname, '..')
-const resumo = JSON.parse(readFileSync(resolve(RAIZ, 'relatorios/cobertura/coverage-summary.json'), 'utf8'))
+// Um resumo por pacote (verificacao/cobertura.mjs), ou um so, de uma execucao com os tres juntos.
+const resumos = ['front', 'compartilhado', 'servidor']
+  .map((p) => resolve(RAIZ, `relatorios/cobertura/${p}/coverage-summary.json`))
+  .filter((arquivo) => existsSync(arquivo))
+if (resumos.length === 0) resumos.push(resolve(RAIZ, 'relatorios/cobertura/coverage-summary.json'))
+const resumo = Object.assign({}, ...resumos.map((arquivo) => JSON.parse(readFileSync(arquivo, 'utf8'))))
 const arquivos = Object.entries(resumo)
   .filter(([chave]) => chave !== 'total')
   .map(([caminho, m]) => ({ caminho: relative(RAIZ, caminho).replaceAll('\\', '/'), m }))

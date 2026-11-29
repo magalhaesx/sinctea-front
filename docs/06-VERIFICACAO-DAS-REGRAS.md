@@ -895,24 +895,37 @@ gaveta de cada etapa não passam todas por ele. O zoom de 400% e a largura de 32
 
 ### 8.2 Cobertura — meta: 60% ou mais nas regras críticas
 
-O vitest 3.2 com o provedor v8 (`@vitest/coverage-v8` 3.2.7), nos três pacotes e na
-verificação que os atravessa, com o remapeamento pela árvore do código: o arquivo
-que nenhum teste carrega conta 0%. Sem isso, as telas apareciam com uma linha só,
-coberta, e o front passava de 86%. O CI reprova abaixo de 60% de linhas ou de
-ramos em cada recorte crítico.
+O vitest 3.2 com o provedor v8 (`@vitest/coverage-v8` 3.2.7), com o remapeamento
+pela árvore do código: o arquivo que nenhum teste carrega conta 0%. Sem isso, as
+telas apareciam com uma linha só, coberta, e o front passava de 86%. **Cada pacote
+é medido pelos próprios testes, numa execução do vitest por pacote**
+(`verificacao/cobertura.mjs`), e o CI reprova abaixo de 60% de linhas ou de ramos
+em cada recorte crítico.
+
+**Corrigido em 29/11/2026 (item 26).** Até então, os três pacotes eram medidos
+juntos, numa execução só, e a soma dos projetos perdia cobertura: os módulos de
+acesso do servidor, que rodam em toda requisição, saíam com 91,9% das linhas em
+vez de 100%, a escola com 85,0% em vez de 98,4%, e o total do front variava de uma
+execução para a outra (29,8% no run do CI de 28/11, 26,9% numa execução local
+de 29/11). Medido sozinho, cada
+pacote dá sempre o mesmo número. A tabela publicada antes, com o run 46169981439,
+estava subestimada no servidor; esta a substitui.
 
 | Recorte | Linhas | Ramos | Arquivos |
 |---|---:|---:|---:|
-| Front (`src`) | 29,8% | 20,3% | 106 |
-| Compartilhado (`compartilhado/src`) | 99,3% | 93,0% | 17 |
-| Servidor (`servidor/src` e a semente) | 80,5% | 78,3% | 75 |
-| Todos os pacotes | 51,1% | 42,5% | 198 |
-| **Regra crítica** · domínio (`compartilhado/src/dominio`) | 99,2% | 92,9% | 14 |
-| **Regra crítica** · acesso (`servidor/src/acesso`) | 91,9% | 88,9% | 3 |
-| **Regra crítica** · consentimento (`servidor/src/familia`) | 95,8% | 80,0% | 2 |
-| **Regra crítica** · escola (`servidor/src/escola`) | 85,0% | 69,7% | 5 |
-| **Regra crítica** · auditoria (`servidor/src/auditoria`) | 79,0% | 84,8% | 5 |
-| **Regra crítica** · autenticação (`servidor/src/autenticacao`) | 88,5% | 85,1% | 8 |
+| Front (`src`), pelos testes do front | 29,6% | 18,7% | 106 |
+| Compartilhado (`compartilhado/src`), pelos testes do compartilhado | 92,5% | 86,6% | 17 |
+| Servidor (`servidor/src` e a semente), pelos testes do servidor | 87,9% | 80,5% | 75 |
+| Todos os pacotes | 51,8% | 39,7% | 198 |
+| **Regra crítica** · domínio (`compartilhado/src/dominio`) | 92,5% | 86,7% | 14 |
+| **Regra crítica** · acesso (`servidor/src/acesso`) | 100,0% | 95,8% | 3 |
+| **Regra crítica** · consentimento (`servidor/src/familia`) | 98,6% | 78,9% | 2 |
+| **Regra crítica** · escola (`servidor/src/escola`) | 98,4% | 71,2% | 5 |
+| **Regra crítica** · auditoria (`servidor/src/auditoria`) | 100,0% | 86,5% | 5 |
+| **Regra crítica** · autenticação (`servidor/src/autenticacao`) | 96,1% | 87,0% | 8 |
+
+O domínio do compartilhado conta só os testes do próprio pacote: o servidor e o
+front também o executam, mas a medida de cada pacote é a dos testes dele.
 
 O front fica baixo porque as telas são verificadas no navegador (8.1), e não por
 teste de unidade: a cobertura do vitest não vê o Playwright. O que o front tem de
@@ -1011,7 +1024,7 @@ pela tela é o do teste de teclado (8.1), com conexão.
 | Offline: o servidor ignora o id do aparelho | 1: os reenvios gravam de novo |
 | Offline: a fila apaga o toque antes de o servidor confirmar | 1: a rede caída perde o toque |
 | Offline: a fila envia o último toque primeiro | 1: a ordem |
-| Cobertura: o limite dos ramos da escola em 75%, acima dos 69,7% medidos | O run reprova: *Coverage for branches (69.74%) does not meet "servidor/src/escola/\*\*" threshold (75%)* |
+| Cobertura: o limite dos ramos da escola em 75%, acima dos 69,7% medidos | O run reprova: *Coverage for branches (69.74%) does not meet "servidor/src/escola/\*\*" threshold (75%)*. Refeita em 29/11/2026, com cada pacote medido sozinho: *Coverage for branches (71.17%)*, e reprova do mesmo jeito |
 
 As quatro do navegador rodaram duas vezes. Na primeira, três trocas não
 compilavam — o TypeScript recusa função e parâmetro sem uso, o build parava e o

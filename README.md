@@ -88,7 +88,7 @@ não é dono das tabelas.
 ## Verificação automática
 
 A cada envio para a `main`, o GitHub Actions roda tudo abaixo; a migração do banco e a
-publicação só acontecem com tudo verde. Os números são do run de 28/11/2026, e o
+publicação só acontecem com tudo verde. Os números são do run de 28/11/2026 — os da cobertura, de 29/11/2026 —, e o
 detalhe — inclusive o que cada verificação **não** prova — está na seção 8 do
 [`docs/06`](docs/06-VERIFICACAO-DAS-REGRAS.md).
 
@@ -97,7 +97,7 @@ detalhe — inclusive o que cada verificação **não** prova — está na seç�
 | Testes (vitest) | 809 testes em 71 arquivos, nos três pacotes e na verificação que os atravessa; os 403 do servidor rodam contra um PostgreSQL 17 de verdade | O que garante cada regra é o teste citado no `docs/06`, quebrado de propósito |
 | Acessibilidade (axe, WCAG 2.2 AA) | 180 varreduras — todas as rotas de cada perfil, com o menu aberto, em 1280 e 375 px, com e sem alto contraste e texto maior —, **nenhuma violação**; o CI reprova com violação crítica ou séria | Só o que se confere por máquina, só no Chromium, sem leitor de tela; a avaliação com usuários vem antes da banca |
 | Teclado | Entrar, registrar um toque e autorizar a escola, até o fim, só com teclado; o "Pular para o conteúdo" é o primeiro foco; o menu prende e devolve o foco | Três fluxos, e não todos |
-| Cobertura (v8) | Nas regras críticas, de 79,0% a 99,2% das linhas e de 69,7% a 92,9% dos ramos; o CI reprova abaixo de 60%. Compartilhado 99,3% das linhas; servidor 80,5%; front 29,8%, porque as telas são conferidas no navegador | Linha executada não é linha conferida |
+| Cobertura (v8) | Cada pacote pelos próprios testes. Nas regras críticas, de 92,5% a 100% das linhas e de 71,2% a 95,8% dos ramos; o CI reprova abaixo de 60%. Servidor 87,9% das linhas; compartilhado 92,5%; front 29,6%, porque as telas são conferidas no navegador | Linha executada não é linha conferida |
 | Contrato da API | [`docs/api/openapi.json`](docs/api/openapi.json), gerado do código, com os perfis e o registro na trilha de cada operação; o CI reprova o arquivo desatualizado | Os corpos de pedido e resposta não têm esquema |
 | Desempenho (Lighthouse) | Tela de entrada, celular em 3G simulado: primeiro conteúdo em 1,8 s e maior conteúdo em 1,8 s (meta: menos de 2 s) | Medida de laboratório, de uma tela; não reprova o CI |
 | Sem conexão | 20 sessões, 202 toques, com a rede caindo e voltando ao acaso: cada toque no servidor uma vez, na ordem, e a fila vazia | IndexedDB e trava simulados, e não os do navegador |

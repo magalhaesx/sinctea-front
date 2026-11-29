@@ -18,7 +18,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:cobertura": "vitest run --coverage && node verificacao/resumo-cobertura.mjs",
+    "test:cobertura": "node verificacao/cobertura.mjs",
     "verificar:navegador": "playwright test",
     "verificar:desempenho": "node verificacao/lighthouse.mjs"
   },

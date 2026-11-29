@@ -732,10 +732,12 @@ em produção (o antigo passo B5) foi cancelada. No código, hoje:
   entrar, registrar um toque e autorizar a escola vão até o fim só com teclado.
   Corrigido: com o HashRouter, o `href="#conteudo"` trocava a rota e o foco caía
   no corpo da página (`src/ui/PularParaOConteudo.tsx`). **Cobertura:** v8, com o
-  remapeamento pela árvore do código, e o CI reprova abaixo de 60% de linhas ou
-  de ramos no domínio do compartilhado e em `acesso`, `familia`, `escola`,
+  remapeamento pela árvore do código, cada pacote pelos próprios testes, numa
+  execução por pacote (`verificacao/cobertura.mjs`; a soma numa execução só
+  perdia cobertura, corrigido no item 26), e o CI reprova abaixo de 60% de linhas
+  ou de ramos no domínio do compartilhado e em `acesso`, `familia`, `escola`,
   `auditoria` e `autenticacao` do servidor; o menor recorte crítico é a escola,
-  com 69,7% dos ramos. **OpenAPI:** `docs/api/openapi.json`, gerado do código
+  com 71,2% dos ramos. **OpenAPI:** `docs/api/openapi.json`, gerado do código
   (`npm run openapi -w @sinctea/servidor`), com os perfis e a auditoria de cada
   operação, sem exemplo; `servidor/test/openapi.test.ts` reprova o arquivo
   desatualizado. O Swagger (`/api/docs`) só fora de produção e de teste, e o
