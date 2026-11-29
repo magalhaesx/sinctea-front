@@ -11,7 +11,8 @@ import { ehUuid } from '@sinctea/compartilhado/dominio/auditoria'
  * o plugin semMockNoPacote, do vite.config.ts, troca o './mock' daqui por um
  * modulo vazio (docs/07, secao 0). No desenvolvimento, VITE_API_URL escolhe a
  * API (npm run dev -- --mode api); sem ela, e nos testes, a implementacao
- * simulada, ate a Etapa 12.
+ * simulada, que fica para os testes das regras e o desenvolvimento (decisao
+ * de 29/11/2026, no CLAUDE.md).
  */
 export const usandoApi: boolean = import.meta.env.PROD || Boolean(import.meta.env.VITE_API_URL)
 
@@ -19,8 +20,8 @@ export const servicos: Servicos = usandoApi ? servicosApi : servicosMock
 
 /**
  * O que e um identificador para a camada ativa, para a tela conferir um filtro
- * antes de pedir (item 17): a API so conhece UUID; o mock, ate a Etapa 12,
- * usa ids legiveis ("p-001").
+ * antes de pedir (item 17): a API so conhece UUID; o mock usa ids legiveis
+ * ("p-001").
  */
 export const ehIdentificador = (valor: string): boolean => (usandoApi ? ehUuid(valor) : valor.trim() !== '')
 

@@ -68,7 +68,8 @@ function saidasDoCompartilhado(arquivo: string, codigo: string): string[] {
 
 /**
  * docs/01, secao 1: o servidor nao importa de src/ — a semente e portada do
- * mock, e nao importada dele, porque o mock sai na Etapa 12 e a semente fica —,
+ * mock, e nao importada dele: o mock e do front e fica fora do pacote
+ * publicado, e a semente e do servidor —,
  * e o front nao importa do servidor nem do Prisma. O cliente gerado
  * (servidor/src/gerado) fica de fora: e codigo do proprio Prisma.
  */

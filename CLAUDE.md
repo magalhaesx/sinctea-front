@@ -786,10 +786,24 @@ Não se corta, nem com pressa: as regras 1, 2, 3, 5 e 6 provadas por teste contr
 a API no caminho principal, o *trigger* da auditoria, o papel que não é dono e o
 argon2id.
 
-Depois de 19/10, sem data: a remoção completa de `servicos/mock`; e a Etapa 13,
-de 16/11 a 23/11 — artigo, slides, vídeo e ensaio. O envio de e-mail, com a
-recuperação de senha sem passar pela clínica, saiu desta lista em 25/11/2026
-(item 23).
+**Até a banca, em 14/12/2026** (revisto em 29/11/2026)
+
+- **O código congela em 07/12/2026.** Depois disso, só correção de defeito, com
+  teste que o prove.
+- **Antes da banca, a Etapa 13** — que deixa de ser "16/11 a 23/11": a avaliação
+  com usuários (SUS e testes de tarefa), o artigo, os slides, o vídeo de
+  contingência e o ensaio.
+- **Depois do ensaio, o zerar-banco**, quando o Lucas pedir.
+
+O envio de e-mail, com a recuperação de senha sem passar pela clínica, saiu das
+pendências em 25/11/2026 (item 23).
+
+**Decisão de 29/11/2026: o mock fica.** A remoção completa de `servicos/mock`
+saiu das pendências e virou decisão. O mock fica fora do pacote publicado — o
+plugin `semMockNoPacote` o troca por um módulo vazio, e `src/publicacao.test.ts`
+confere — e continua sustentando os testes das regras
+(`src/servicos/mock/regrasInviolaveis.test.ts`) e o desenvolvimento sem
+`VITE_API_URL`. Removê-lo é trabalho futuro.
 
 As duas decisões que aguardavam a orientadora foram tomadas pelo Lucas em
 26/11/2026: a data final passa a ser a banca, em 14/12/2026, e a Trilha de

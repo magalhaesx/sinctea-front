@@ -12,8 +12,8 @@ import { randomBytes } from 'node:crypto'
 
 /**
  * DADOS DE DEMONSTRACAO — TODOS FICTICIOS. Portados de
- * src/servicos/mock/dados.ts, e nao importados de la: o mock sai na Etapa 12,
- * e a semente fica (docs/01, secao 1).
+ * src/servicos/mock/dados.ts, e nao importados de la: o servidor nao importa
+ * do front (docs/01, secao 1).
  *
  * Nenhum nome, data, registro profissional, telefone ou e-mail pertence a
  * pessoa real. Os e-mails usam o dominio reservado `.example` (RFC 2606) e os

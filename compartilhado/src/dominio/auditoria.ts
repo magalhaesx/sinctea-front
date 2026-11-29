@@ -186,7 +186,7 @@ export const ehUuid = (valor: string): boolean => FORMATO_UUID.test(valor)
  * O filtro da tela 13, conferido igual na tela e no servidor. O periodo e em
  * dias civis de Manaus: de inicioDoDia(desde) a fimDaValidade(ate), e ate nao
  * vem antes de desde. Quem chama diz o que e um identificador: a API so
- * conhece UUID; o mock, ate a Etapa 12, usa ids legiveis.
+ * conhece UUID; o mock usa ids legiveis.
  */
 export function validarFiltroAuditoria(
   filtro: FiltroAuditoria, ehIdentificador: (valor: string) => boolean = ehUuid,
