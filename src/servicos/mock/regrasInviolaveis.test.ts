@@ -1734,6 +1734,27 @@ describe('item 27: o alcance por profissional vale sobre o mock', () => {
     }
   })
 
+  it('equipe: so a coordenacao inclui e retira; nunca a si mesma; o responsavel pelo caso nao sai; quem sai perde o acesso', async () => {
+    await entrarComo('TERAPEUTA')
+    expect((await erroDe(s.pacientes.listarEquipe(FORA))).codigo).toBe('ACESSO_NEGADO')
+    expect((await erroDe(s.pacientes.incluirNaEquipe(FORA, 'u-prof-1'))).codigo).toBe('ACESSO_NEGADO')
+    await entrarComo('COORDENADOR')
+    const antes = await chamar(s.pacientes.listarEquipe(FORA))
+    expect(antes).toEqual([expect.objectContaining({ id: 'u-prof-2', responsavelPeloCaso: true })])
+    expect((await erroDe(s.pacientes.incluirNaEquipe(FORA, 'u-prof-3'))).codigo).toBe('CONFLITO')
+    expect((await erroDe(s.pacientes.incluirNaEquipe(FORA, 'u-resp-1'))).campos.profissionalId).toBeTruthy()
+    expect((await erroDe(s.pacientes.retirarDaEquipe(FORA, 'u-prof-2'))).message).toBe('O responsável pelo caso não sai da equipe.')
+
+    expect((await chamar(s.pacientes.incluirNaEquipe(FORA, 'u-prof-1'))).map((m) => m.id)).toContain('u-prof-1')
+    expect(await ultimaAuditoria()).toMatchObject({ acao: 'ALTERACAO', entidade: 'EquipePaciente', pacienteId: FORA, valorAnterior: expect.stringContaining('u-prof-2') })
+    await entrarComo('TERAPEUTA')
+    expect((await chamar(s.pacientes.obter(FORA))).id).toBe(FORA)
+    await entrarComo('COORDENADOR')
+    await chamar(s.pacientes.retirarDaEquipe(FORA, 'u-prof-1'))
+    await entrarComo('TERAPEUTA')
+    expect((await erroDe(s.pacientes.obter(FORA))).codigo).toBe('ACESSO_NEGADO')
+  })
+
   it('a conta com mais de um perfil entra no de menor alcance: a coordenadora da demonstracao entra como profissional da clinica', async () => {
     const sessao = await chamar(s.autenticacao.entrar('juliana.maciel@clinica.example', SENHA_DEMONSTRACAO))
     expect(sessao.perfilAtivo).toBe('TERAPEUTA')

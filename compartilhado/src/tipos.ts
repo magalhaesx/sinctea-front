@@ -312,6 +312,17 @@ export interface PacienteDetalhe extends Paciente {
   acessosDeSupervisao: AcessoDeSupervisao[] | null
 }
 
+/**
+ * Quem esta na equipe do paciente, como a coordenacao a gere (item 27): so
+ * nome e especialidade, nada clinico. O responsavel pelo caso nunca sai.
+ */
+export interface MembroDaEquipe {
+  id: string
+  nome: string
+  especialidade: string
+  responsavelPeloCaso: boolean
+}
+
 /** Um acesso de supervisao, como a equipe o le na ficha (item 27). */
 export interface AcessoDeSupervisao {
   coordenador: { id: string | null; nome: string }

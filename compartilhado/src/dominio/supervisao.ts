@@ -67,6 +67,21 @@ export function inicioDaTransparencia(agora: Date): Date {
   return new Date(agora.getTime() - DIAS_DA_TRANSPARENCIA * 24 * MS_HORA)
 }
 
+// ---------------------------------------------------------------- A equipe do paciente
+
+export const SO_A_COORDENACAO_GERE_A_EQUIPE = 'Só a coordenação inclui e retira profissionais da equipe.'
+export const NAO_SE_INCLUI = 'Você não se inclui na equipe: outra pessoa da coordenação faz a inclusão.'
+export const RESPONSAVEL_NAO_SAI = 'O responsável pelo caso não sai da equipe.'
+export const ESCOLHA_PROFISSIONAL = 'Escolha um profissional da clínica ativo.'
+
+/** O detalhe da linha da trilha que inclui ou retira alguem da equipe. */
+export function detalheDaEquipe(como: 'INCLUSAO' | 'RETIRADA', nome: string, especialidade: string, agendamentosCancelados = 0): string {
+  const quem = especialidade ? `${nome} · ${especialidade}` : nome
+  if (como === 'INCLUSAO') return `Inclusão na equipe: ${quem}.`
+  const cancelados = agendamentosCancelados === 0 ? '' : ` Agendamentos com o paciente cancelados junto: ${agendamentosCancelados}.`
+  return `Retirada da equipe: ${quem}.${cancelados}`
+}
+
 /** O detalhe da leitura feita durante a supervisao, na trilha: "Ficha do paciente. (supervisão)". */
 export function comMarcaDeSupervisao(detalhe: string): string {
   return `${detalhe} (supervisão)`

@@ -48,7 +48,7 @@ const rotas: Rota[] = []
 
 /** O paciente-alvo e tudo o que e dele. */
 const alvo = {
-  paciente: '', nome: '', responsavel: '', plano: '', objetivo: '', cartao: '', sessao: '', relatorio: '',
+  paciente: '', nome: '', responsavel: '', responsavelPeloCaso: '', plano: '', objetivo: '', cartao: '', sessao: '', relatorio: '',
   atividade: '', ocorrencia: '', ocorrenciaEscolar: '', consentimento: '',
 }
 let marcadores: string[] = []
@@ -93,6 +93,8 @@ function preencher(caminho: string): string {
       usuarios: alvo.responsavel, planos: alvo.plano, objetivos: alvo.objetivo, cartoes: alvo.cartao,
       sessoes: alvo.sessao, relatorios: alvo.relatorio, atividades: alvo.atividade, ocorrencias: alvo.ocorrencia,
       consentimentos: alvo.consentimento, convites: 'convite-que-nao-existe', alertas: 'PLANO_SEM_REVISAO',
+      // O responsavel pelo caso: retira-lo e recusado, e a matriz nao muda a equipe.
+      equipe: alvo.responsavelPeloCaso,
     }
     const valor = dono[partes[i - 1]]
     if (valor === undefined) throw new Error(`Parâmetro sem dono na matriz: ${caminho}`)
@@ -137,6 +139,7 @@ beforeAll(async () => {
   const objetivo = comTudo.planos.flatMap((p) => p.objetivos).find((o) => o.cartoes.length > 0)!
   Object.assign(alvo, {
     paciente: comTudo.id, nome: comTudo.nome, responsavel: comTudo.vinculosFamiliares[0].responsavelId,
+    responsavelPeloCaso: comTudo.profissionalResponsavelId,
     plano: objetivo.planoId, objetivo: objetivo.id, cartao: objetivo.cartoes[0].id, sessao: comTudo.sessoes[0].id,
     relatorio: comTudo.relatorios[0].id, atividade: comTudo.atividades[0].id, ocorrencia: comTudo.ocorrencias[0].id,
     ocorrenciaEscolar: comTudo.ocorrencias[0].ocorrenciaEscolar!.id, consentimento: comTudo.consentimentos[0].id,
@@ -187,6 +190,12 @@ const DA_COORDENACAO = [
   'GET /indicadores/resumo', 'GET /indicadores/alertas/:motivo', 'GET /indicadores/sessoes-por-profissional', 'GET /indicadores/ponte-escola',
 ]
 
+/**
+ * A equipe do paciente, gerida pela coordenacao sem supervisao (item 27): so
+ * nomes e especialidades, e nada do paciente sai. Nao precisa ser 403 para ela.
+ */
+const EQUIPE_DA_COORDENACAO = ['GET /pacientes/:id/equipe', 'POST /pacientes/:id/equipe', 'DELETE /pacientes/:id/equipe/:profissionalId']
+
 /** A leitura que chega ao paciente: a coordenacao de fora ouve SUPERVISAO_NECESSARIA. */
 const ehLeitura = (rota: Rota) => rota.verbo === 'GET' || rota.caminho.endsWith('/relatorios/previa')
 
@@ -234,7 +243,7 @@ async function percorrer(pessoa: { id: string; cookie: string }, perfil: string)
       else if (daClinica && chegaAoPaciente(rota) && novas[0].pacienteId !== alvo.paciente) {
         achados.push({ rota: nome, status: r.status, problema: 'negativa na trilha sem o paciente' })
       }
-    } else if (daClinica && chegaAoPaciente(rota)) {
+    } else if (daClinica && chegaAoPaciente(rota) && !(perfil === 'COORDENADOR' && EQUIPE_DA_COORDENACAO.includes(nome))) {
       achados.push({ rota: nome, status: r.status, problema: 'chega ao paciente e não foi recusada com 403' })
     }
   }

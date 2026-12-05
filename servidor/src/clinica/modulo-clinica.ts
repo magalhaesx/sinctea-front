@@ -6,10 +6,11 @@ import { ServicoPacientes } from './servico-pacientes.js'
 import { ServicoPlanos } from './servico-planos.js'
 import { ServicoSessoesClinicas } from './servico-sessoes-clinicas.js'
 import { ServicoSupervisao } from './servico-supervisao.js'
+import { ServicoEquipe } from './servico-equipe.js'
 
 @Module({
   imports: [ModuloAutenticacao],
   controllers: [ControladorPacientes, ControladorPlanos, ControladorSessoes, ControladorAgenda, ControladorOcorrencias],
-  providers: [ServicoPacientes, ServicoPlanos, ServicoSessoesClinicas, ServicoOcorrencias, ServicoSupervisao],
+  providers: [ServicoPacientes, ServicoPlanos, ServicoSessoesClinicas, ServicoOcorrencias, ServicoSupervisao, ServicoEquipe],
 })
 export class ModuloClinica {}

@@ -63,6 +63,9 @@ export const servicosApi: Servicos = {
     obterTrilhaAutonomia: (pacienteId) => r('GET', `/pacientes/${id(pacienteId)}/trilha`),
     obterAlcance: (pacienteId) => r('GET', `/pacientes/${id(pacienteId)}/alcance`),
     pedirSupervisao: (pacienteId, motivo) => r('POST', `/pacientes/${id(pacienteId)}/supervisao`, { motivo }),
+    listarEquipe: (pacienteId) => r('GET', `/pacientes/${id(pacienteId)}/equipe`),
+    incluirNaEquipe: (pacienteId, profissionalId) => r('POST', `/pacientes/${id(pacienteId)}/equipe`, { profissionalId }),
+    retirarDaEquipe: (pacienteId, profissionalId) => r('DELETE', `/pacientes/${id(pacienteId)}/equipe/${id(profissionalId)}`),
   },
 
   profissionais: {

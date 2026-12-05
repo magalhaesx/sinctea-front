@@ -1,5 +1,5 @@
 import type {
-  AceiteConvite, AlcanceDoPaciente, AlertaAtencao, ContaAberta, AlunoEscola, AtividadeCasa, AvisoOcorrenciaEscolar, CartaoEscola,
+  AceiteConvite, AlcanceDoPaciente, AlertaAtencao, ContaAberta, MembroDaEquipe, AlunoEscola, AtividadeCasa, AvisoOcorrenciaEscolar, CartaoEscola,
   CartaoEstrategia,
   ConsentimentoConcedido, ConsentimentoDetalhe, ContaCriada, ConvitePublico, Desempenho, Escola,
   EvolucaoObjetivo, ExecucaoAtividadeCasa, FiltroAgenda, FiltroAuditoria, FiltroOcorrencia, FiltroPaciente,
@@ -102,6 +102,22 @@ export interface ServicoPaciente {
    * a propria linha dela. Vale 8 horas, so para ler.
    */
   pedirSupervisao(pacienteId: string, motivo: string): Promise<AlcanceDoPaciente>
+  /**
+   * A equipe do paciente, so a coordenacao, sem supervisao: nomes e
+   * especialidades, nada clinico (item 27).
+   */
+  listarEquipe(pacienteId: string): Promise<MembroDaEquipe[]>
+  /**
+   * Inclui um profissional da clinica ativo na equipe; so a coordenacao, e
+   * nunca a si mesma. Na trilha, ALTERACAO com a lista anterior.
+   */
+  incluirNaEquipe(pacienteId: string, profissionalId: string): Promise<MembroDaEquipe[]>
+  /**
+   * Retira da equipe; o responsavel pelo caso nunca sai. Quem sai perde o
+   * acesso no pedido seguinte, e os agendamentos dele com o paciente sao
+   * cancelados junto.
+   */
+  retirarDaEquipe(pacienteId: string, profissionalId: string): Promise<MembroDaEquipe[]>
 }
 
 export interface ServicoProfissional {

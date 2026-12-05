@@ -812,6 +812,102 @@
         "description": "Perfis: COORDENADOR. Registra CONCESSAO_ACESSO na entidade Supervisao, com o paciente; a negativa entra como ACESSO_NEGADO."
       }
     },
+    "/api/pacientes/{id}/equipe": {
+      "get": {
+        "operationId": "ControladorPacientes.listarEquipe",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso."
+          }
+        },
+        "tags": [
+          "Pacientes"
+        ],
+        "security": [
+          {
+            "sessao": [],
+            "aba": []
+          }
+        ],
+        "description": "Perfis: COORDENADOR. Registra LEITURA_AUTORIZADA na entidade EquipePaciente, com o paciente; a negativa entra como ACESSO_NEGADO."
+      },
+      "post": {
+        "operationId": "ControladorPacientes.incluirNaEquipe",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso."
+          }
+        },
+        "tags": [
+          "Pacientes"
+        ],
+        "security": [
+          {
+            "sessao": [],
+            "aba": []
+          }
+        ],
+        "description": "Perfis: COORDENADOR. Registra ALTERACAO na entidade EquipePaciente, com o paciente; a negativa entra como ACESSO_NEGADO."
+      }
+    },
+    "/api/pacientes/{id}/equipe/{profissionalId}": {
+      "delete": {
+        "operationId": "ControladorPacientes.retirarDaEquipe",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "profissionalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso."
+          }
+        },
+        "tags": [
+          "Pacientes"
+        ],
+        "security": [
+          {
+            "sessao": [],
+            "aba": []
+          }
+        ],
+        "description": "Perfis: COORDENADOR. Registra ALTERACAO na entidade EquipePaciente, com o paciente; a negativa entra como ACESSO_NEGADO."
+      }
+    },
     "/api/pacientes/{id}/plano": {
       "get": {
         "operationId": "ControladorPacientes.obterPlano",

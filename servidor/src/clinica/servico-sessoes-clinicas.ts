@@ -13,7 +13,7 @@ import {
   TOQUE_COM_OUTRO_CONTEUDO, erroDaIdentificacaoDoToque, lerInstanteComFuso, mesmoToque,
 } from '@sinctea/compartilhado/dominio/toque'
 import { erroDaEvolucao, percentualIndependente } from '@sinctea/compartilhado/dominio/regras'
-import { Negacao } from '../acesso/negacao.js'
+import { Negacao, SEM_PERMISSAO } from '../acesso/negacao.js'
 import { ServicoBanco, type TransacaoBanco } from '../banco/servico-banco.js'
 import { paginar } from '../http/paginacao.js'
 import type { SessaoServidor } from '../http/tipos-http.js'
@@ -210,6 +210,11 @@ export class ServicoSessoesClinicas {
     }
     return this.banco.$transaction(async (tx): Promise<Inicio> => {
       await this.travarPaciente(tx, paciente.id)
+      // Item 27: quem saiu da equipe entre a conferencia do alcance e a trava
+      // nao inicia. Retirar da equipe trava o mesmo paciente.
+      if (await tx.equipePaciente.count({ where: { pacienteId: paciente.id, profissionalId: eu } }) === 0) {
+        throw new Negacao(SEM_PERMISSAO, { pacienteId: paciente.id, detalhe: 'Saiu da equipe antes de iniciar a sessão.' })
+      }
       // Lida depois da trava: o segundo de dois toques ve o que o primeiro gravou.
       const agora = new Date()
       const alvo = agendadaId

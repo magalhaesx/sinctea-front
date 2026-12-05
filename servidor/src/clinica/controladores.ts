@@ -17,6 +17,7 @@ import { ServicoPacientes } from './servico-pacientes.js'
 import { ServicoPlanos, type DoPaciente, type Editado } from './servico-planos.js'
 import { ServicoSessoesClinicas, type Inicio } from './servico-sessoes-clinicas.js'
 import { ServicoSupervisao } from './servico-supervisao.js'
+import { ServicoEquipe, type EquipeAlterada } from './servico-equipe.js'
 
 /**
  * As rotas da area clinica (docs/07, secao 0, item 3). Toda leitura e escrita
@@ -44,6 +45,13 @@ function comValorAnterior<T>(req: RequisicaoHttp, { resultado, pacienteId, valor
   else req.sinctea!.valorAnterior = valorAnterior
   return resultado
 }
+/** Item 27: a lista nova sai na resposta; a anterior e o que mudou, na trilha. */
+function comEquipeAlterada(req: RequisicaoHttp, { resultado, valorAnterior, detalhe }: EquipeAlterada) {
+  req.sinctea!.valorAnterior = valorAnterior
+  req.sinctea!.detalhe = detalhe
+  return resultado
+}
+
 const ORIGENS: Origem[] = ['CLINICA', 'CASA', 'ESCOLA']
 
 function lerFiltroOcorrencia(query: Record<string, unknown>): FiltroOcorrenciaServidor {
@@ -64,6 +72,7 @@ export class ControladorPacientes {
     private readonly sessoes: ServicoSessoesClinicas,
     private readonly ocorrencias: ServicoOcorrencias,
     private readonly supervisao: ServicoSupervisao,
+    private readonly equipe: ServicoEquipe,
   ) {}
 
   @Get()
@@ -177,6 +186,31 @@ export class ControladorPacientes {
   })
   pedirSupervisao(@Req() req: RequisicaoHttp, @Param('id') id: string, @Body() corpo: { motivo?: unknown } | undefined) {
     return this.supervisao.pedir(sessaoDe(req), id, corpo?.motivo)
+  }
+
+  /** Item 27: a equipe do paciente, so a coordenacao e sem supervisao: nomes e especialidades. */
+  @Get(':id/equipe')
+  @Perfis('COORDENADOR')
+  @Auditar({ entidade: 'EquipePaciente', acao: 'LEITURA_AUTORIZADA', pacienteId: deParametro, idEntidade: deParametro, detalhe: 'Equipe do paciente.' })
+  listarEquipe(@Req() req: RequisicaoHttp, @Param('id') id: string) {
+    return this.equipe.listar(sessaoDe(req), id)
+  }
+
+  /** Item 27: incluir um profissional da clinica ativo; a trilha guarda a lista anterior. */
+  @Post(':id/equipe')
+  @HttpCode(200)
+  @Perfis('COORDENADOR')
+  @Auditar({ entidade: 'EquipePaciente', acao: 'ALTERACAO', pacienteId: deParametro, idEntidade: deParametro, detalhe: 'Equipe do paciente alterada.' })
+  async incluirNaEquipe(@Req() req: RequisicaoHttp, @Param('id') id: string, @Body() corpo: { profissionalId?: unknown } | undefined) {
+    return comEquipeAlterada(req, await this.equipe.incluir(sessaoDe(req), id, corpo?.profissionalId))
+  }
+
+  /** Item 27: retirar; o responsavel pelo caso nunca sai, e quem sai perde o acesso no pedido seguinte. */
+  @Delete(':id/equipe/:profissionalId')
+  @Perfis('COORDENADOR')
+  @Auditar({ entidade: 'EquipePaciente', acao: 'ALTERACAO', pacienteId: deParametro, idEntidade: deParametro, detalhe: 'Equipe do paciente alterada.' })
+  async retirarDaEquipe(@Req() req: RequisicaoHttp, @Param('id') id: string, @Param('profissionalId') profissionalId: string) {
+    return comEquipeAlterada(req, await this.equipe.retirar(sessaoDe(req), id, profissionalId))
   }
 
   @Get(':id/plano')

@@ -1,11 +1,11 @@
 import type { ServicoEscola, ServicoPaciente, ServicoProfissional } from '@sinctea/compartilhado'
-import { ErroServico, REDES_DE_ENSINO, type AcessoDeSupervisao, type AlcanceDoPaciente, type Paciente, type PacienteDetalhe, type PacienteResumo, type Responsavel, type SituacaoPlano } from '@sinctea/compartilhado'
+import { ErroServico, REDES_DE_ENSINO, type AcessoDeSupervisao, type AlcanceDoPaciente, type MembroDaEquipe, type Paciente, type PacienteDetalhe, type PacienteResumo, type Responsavel, type SituacaoPlano } from '@sinctea/compartilhado'
 import { anterioresQueMudaram } from '@sinctea/compartilhado/dominio/auditoria'
 import { partesDaDataCivil } from '@sinctea/compartilhado/dominio/datas'
 import { jsonCanonico } from '@sinctea/compartilhado/dominio/hash'
 import {
-  ENTIDADE_SUPERVISAO, JA_DA_EQUIPE, detalheDaConcessao, erroDoMotivoDaSupervisao, fimDaSupervisao, inicioDaTransparencia,
-  motivoDaConcessao,
+  ENTIDADE_SUPERVISAO, ESCOLHA_PROFISSIONAL, JA_DA_EQUIPE, NAO_SE_INCLUI, RESPONSAVEL_NAO_SAI, SO_A_COORDENACAO_GERE_A_EQUIPE,
+  detalheDaConcessao, detalheDaEquipe, erroDoMotivoDaSupervisao, fimDaSupervisao, inicioDaTransparencia, motivoDaConcessao,
 } from '@sinctea/compartilhado/dominio/supervisao'
 import {
   emailValido, erroDoMotivoDaNovaSenha, escolaParecida, idadeEmAnos, normalizarEmail, paraBusca, situacaoConsentimento,
@@ -87,6 +87,28 @@ function detalhe(p: Paciente, acessosDeSupervisao: PacienteDetalhe['acessosDeSup
   }
 }
 
+/** A coordenacao gere a equipe de qualquer paciente, sem supervisao (item 27). */
+function coordenacaoDaEquipe(pacienteId: string): { sessao: ReturnType<typeof exigirSessao>; paciente: Paciente } {
+  const sessao = exigirSessao()
+  if (sessao.perfilAtivo !== 'COORDENADOR') {
+    negar(sessao, { entidade: 'EquipePaciente', pacienteId, detalhe: 'Equipe do paciente: só a coordenação gere.' }, SO_A_COORDENACAO_GERE_A_EQUIPE)
+  }
+  const paciente = banco.pacientes.find((p) => p.id === pacienteId)
+  if (!paciente) throw new ErroServico('NAO_ENCONTRADO', 'Paciente não encontrado.')
+  return { sessao, paciente }
+}
+
+function membrosDaEquipe(paciente: Paciente): MembroDaEquipe[] {
+  return paciente.equipeIds
+    .map((id) => {
+      const prof = banco.profissionais.find((u) => u.id === id)
+      return { id, nome: prof?.nome ?? '—', especialidade: prof?.especialidade ?? '', responsavelPeloCaso: id === paciente.profissionalResponsavelId }
+    })
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+}
+
+const listaAnterior = (paciente: Paciente) => jsonCanonico({ equipe: membrosDaEquipe(paciente).map(({ id, nome }) => ({ id, nome })) })
+
 /** Os acessos de supervisao dos ultimos 30 dias, como no servidor (item 27). */
 function acessosRecentes(pacienteId: string): AcessoDeSupervisao[] {
   const agora = relogio.agora()
@@ -137,6 +159,41 @@ export const pacientesMock: ServicoPaciente = {
     const { sessao } = lerPacienteClinico(id, 'Paciente')
     const s = sessao.supervisao
     return s ? { via: 'SUPERVISAO', concedidaEm: s.concedidaEm, ate: s.ate, motivo: s.motivo } : { via: 'EQUIPE' }
+  }),
+
+  // Item 27: a equipe, gerida so pela coordenacao, sem supervisao; nomes e especialidades.
+  listarEquipe: (id) => responder(() => membrosDaEquipe(coordenacaoDaEquipe(id).paciente)),
+
+  incluirNaEquipe: (id, profissionalId) => responder(() => {
+    const { sessao, paciente } = coordenacaoDaEquipe(id)
+    const alvo = banco.profissionais.find((p) => p.id === profissionalId)
+    if (!alvo || !alvo.ativo || !alvo.perfis.includes('TERAPEUTA')) exigirValido({ profissionalId: ESCOLHA_PROFISSIONAL })
+    if (alvo!.id === sessao.usuario.id) throw new ErroServico('CONFLITO', NAO_SE_INCLUI, { profissionalId: NAO_SE_INCLUI })
+    if (paciente.equipeIds.includes(alvo!.id)) throw new ErroServico('CONFLITO', `${alvo!.nome} já é da equipe deste paciente.`)
+    const anterior = listaAnterior(paciente)
+    paciente.equipeIds = [...paciente.equipeIds, alvo!.id]
+    auditar(sessao, {
+      acao: 'ALTERACAO', entidade: 'EquipePaciente', idEntidade: id, pacienteId: id,
+      detalhe: detalheDaEquipe('INCLUSAO', alvo!.nome, alvo!.especialidade), valorAnterior: anterior,
+    })
+    return membrosDaEquipe(paciente)
+  }),
+
+  retirarDaEquipe: (id, profissionalId) => responder(() => {
+    const { sessao, paciente } = coordenacaoDaEquipe(id)
+    if (!paciente.equipeIds.includes(profissionalId)) throw new ErroServico('NAO_ENCONTRADO', 'Este profissional não é da equipe deste paciente.')
+    if (paciente.profissionalResponsavelId === profissionalId) throw new ErroServico('CONFLITO', RESPONSAVEL_NAO_SAI)
+    const anterior = listaAnterior(paciente)
+    const quem = banco.profissionais.find((p) => p.id === profissionalId)
+    paciente.equipeIds = paciente.equipeIds.filter((x) => x !== profissionalId)
+    // Os agendamentos de quem sai sao cancelados junto, como no servidor.
+    const agendadas = banco.sessoes.filter((s) => s.pacienteId === id && s.profissionalId === profissionalId && s.situacao === 'AGENDADA')
+    for (const s of agendadas) s.situacao = 'CANCELADA'
+    auditar(sessao, {
+      acao: 'ALTERACAO', entidade: 'EquipePaciente', idEntidade: id, pacienteId: id,
+      detalhe: detalheDaEquipe('RETIRADA', quem?.nome ?? '—', quem?.especialidade ?? '', agendadas.length), valorAnterior: anterior,
+    })
+    return membrosDaEquipe(paciente)
   }),
 
   // A concessao e a propria linha da trilha, como no servidor.
