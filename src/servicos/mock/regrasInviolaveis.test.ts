@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { ErroServico, type NovaAtividadeCasa, type OcorrenciaComportamental, type Sessao } from '@sinctea/compartilhado'
 import { servicosMock as s } from '.'
 import { banco, relogio } from './infra'
+import { SENHA_DEMONSTRACAO } from './dados'
 import { diaCivilEm, emDataCivil, somarDias } from '@sinctea/compartilhado/dominio/datas'
 import { instanteEmManaus } from '@sinctea/compartilhado/dominio/agenda'
 import { gerarUuidV7 } from '@sinctea/compartilhado/dominio/toque'
@@ -41,6 +42,16 @@ async function erroDe(promessa: Promise<unknown>): Promise<ErroServico> {
 
 const entrarComo = (perfil: 'TERAPEUTA' | 'COORDENADOR' | 'RESPONSAVEL' | 'PROFESSOR') =>
   chamar(s.autenticacao.entrarDemonstracao!(perfil))
+
+/**
+ * Item 27: a coordenacao alcanca dado clinico so da propria equipe. O teste
+ * que a faz trabalhar num paciente a poe na equipe dele (a coordenadora de
+ * demonstracao e a u-prof-3).
+ */
+const naEquipe = (pacienteId: string, usuarioId = 'u-prof-3') => {
+  const paciente = banco.pacientes.find((p) => p.id === pacienteId)!
+  if (!paciente.equipeIds.includes(usuarioId)) paciente.equipeIds.push(usuarioId)
+}
 
 async function ultimaAuditoria() {
   const perfilAnterior = (await chamar(s.autenticacao.sessaoAtual()))?.perfilAtivo
@@ -208,8 +219,9 @@ describe('camada simulada', () => {
       expect(agenda.itens.find((i) => i.sessaoId === a.id)).toMatchObject({ situacao: 'CANCELADA', local: 'Sala 3' })
       expect(await ultimaAuditoria()).toMatchObject({ acao: 'LEITURA_AUTORIZADA', detalhe: `Agenda de ${emDataCivil(somarDias(hoje, 1))}: ${agenda.total}.` })
 
-      // A coordenadora alcanca o paciente, mas nao cancela o que e da Ana.
+      // A coordenadora, da equipe, alcanca o paciente, mas nao cancela o que e da Ana.
       const outro = await chamar(s.sessoes.agendar('p-006', { inicioPrevistoEm: instanteEmManaus(somarDias(hoje, 2), '09:00')!.toISOString(), local: 'Sala' }))
+      naEquipe('p-006')
       await entrarComo('COORDENADOR')
       expect((await erroDe(s.sessoes.cancelar(outro.id))).codigo).toBe('ACESSO_NEGADO')
       const proximas = await chamar(s.sessoes.listarProximas('p-006', { porPagina: 100 }))
@@ -270,6 +282,7 @@ describe('camada simulada', () => {
   })
 
   it('item 16: o dominio so se confirma no plano vigente', async () => {
+    naEquipe('p-002')
     await entrarComo('COORDENADOR')
     // pl-002 aguarda a validacao da coordenacao.
     const recusa = await erroDe(s.planos.confirmarDominio('o-004'))
@@ -1204,6 +1217,7 @@ describe('atividades de casa (item 15): as decisoes do Cowork valem sobre o mock
   })
 
   it('so objetivo do plano vigente do paciente; e a validacao do compartilhado', async () => {
+    naEquipe('p-002')
     await entrarComo('COORDENADOR')
     // pl-002 aguarda validacao; o-006 e do plano vigente de outro paciente.
     expect((await erroDe(s.atividades.prescrever(nova({ pacienteId: 'p-002', objetivoId: 'o-004' })))).campos.objetivoId).toBeTruthy()
@@ -1639,5 +1653,51 @@ describe('relatorio de evolucao — documento clinico (UC09)', () => {
       ...pedido, periodoInicio: '2026-09-30', periodoFim: '2026-09-01',
     }))
     expect(erro.campos.periodo).toBeTruthy()
+  })
+})
+
+describe('item 27: o alcance por profissional vale sobre o mock', () => {
+  // p-007 e da equipe da u-prof-2 so: nem a Ana (u-prof-1) nem a coordenadora (u-prof-3) estao nela.
+  const FORA = 'p-007'
+
+  it('o profissional da clinica de fora: nem a lista, nem a ficha; a negativa fica na trilha com o paciente', async () => {
+    await entrarComo('TERAPEUTA')
+    expect((await chamar(s.pacientes.listar({ porPagina: 100 }))).itens.map((p) => p.id)).not.toContain(FORA)
+    const erro = await erroDe(s.pacientes.obter(FORA))
+    expect(erro.codigo).toBe('ACESSO_NEGADO')
+    expect(erro.motivo).toBeUndefined()
+    expect(await ultimaAuditoria()).toMatchObject({ acao: 'ACESSO_NEGADO', pacienteId: FORA, usuarioId: 'u-prof-1' })
+  })
+
+  it('a coordenacao de fora ve o paciente na lista, marcado, mas a ficha pede supervisao; escrever, nunca', async () => {
+    await entrarComo('COORDENADOR')
+    const lista = await chamar(s.pacientes.listar({ porPagina: 100 }))
+    expect(lista.itens.find((p) => p.id === FORA)).toMatchObject({ daMinhaEquipe: false })
+    expect(lista.itens.find((p) => p.id === 'p-001')).toMatchObject({ daMinhaEquipe: true })
+    for (const leitura of [() => s.pacientes.obter(FORA), () => s.sessoes.listarPorPaciente(FORA),
+      () => s.ocorrencias.listarPorPaciente(FORA), () => s.pacientes.obterTrilhaAutonomia(FORA)]) {
+      const erro = await erroDe(leitura())
+      expect(erro.codigo).toBe('ACESSO_NEGADO')
+      expect(erro.motivo).toBe('SUPERVISAO_NECESSARIA')
+      expect(erro.message).toBe('Este paciente não é da sua equipe.')
+    }
+    expect(await ultimaAuditoria()).toMatchObject({ acao: 'ACESSO_NEGADO', pacienteId: FORA, usuarioId: 'u-prof-3', detalhe: 'Fora da equipe, sem supervisão vigente.' })
+    const escrita = await erroDe(s.sessoes.agendar(FORA, { inicioPrevistoEm: new Date(Date.now() + 86_400_000).toISOString(), local: 'Sala' }))
+    expect(escrita.codigo).toBe('ACESSO_NEGADO')
+    expect(escrita.message).toBe('Escrever exige estar na equipe do paciente.')
+  })
+
+  it('tela 12: a coordenacao de fora le e decide o plano que aguarda validacao, sem motivo; decidido, a leitura pede supervisao', async () => {
+    const plano = banco.planos.find((p) => p.pacienteId === FORA)!
+    Object.assign(plano, { status: 'AGUARDANDO_VALIDACAO', autorId: 'u-prof-2' })
+    await entrarComo('COORDENADOR')
+    expect((await chamar(s.planos.obterPorPaciente(FORA))).status).toBe('AGUARDANDO_VALIDACAO')
+    expect((await chamar(s.planos.aprovar(plano.id))).status).toBe('VIGENTE')
+    expect((await erroDe(s.planos.obterPorPaciente(FORA))).motivo).toBe('SUPERVISAO_NECESSARIA')
+  })
+
+  it('a conta com mais de um perfil entra no de menor alcance: a coordenadora da demonstracao entra como profissional da clinica', async () => {
+    const sessao = await chamar(s.autenticacao.entrar('juliana.maciel@clinica.example', SENHA_DEMONSTRACAO))
+    expect(sessao.perfilAtivo).toBe('TERAPEUTA')
   })
 })

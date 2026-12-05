@@ -3,7 +3,7 @@ import { jsonCanonico } from '@sinctea/compartilhado/dominio/hash'
 import { resumoDoToken } from '../src/autenticacao/servico-sessoes.js'
 import type { PrismaClient } from '../src/gerado/client.js'
 import { clienteDe, criarBancoMigrado } from './apoio/banco.js'
-import { criarUsuario, subirApi, type Api } from './apoio/api.js'
+import { criarUsuario, naEquipe, subirApi, type Api } from './apoio/api.js'
 
 /**
  * Item 8: o responsavel na rede de apoio. A equipe do paciente e a
@@ -47,6 +47,8 @@ beforeAll(async () => {
   p.paciente = (await api.pedir('POST', '/pacientes', {
     cookie: c.ana, corpo: { nome: 'Miguel Ficticio', dataNascimento: '2019-03-12', nivelSuporte: 2, profissionalResponsavelId: u.ana },
   })).corpo.id
+  // Item 27: a coordenacao alcanca so a propria equipe; aqui, ela e da equipe do paciente.
+  await naEquipe(prisma, p.paciente, u.coord)
   const mae = await api.pedir('POST', `/pacientes/${p.paciente}/responsaveis`, { cookie: c.ana, corpo: { ...MAE, email: 'patricia@teste.exmaple' } })
   p.mae = mae.corpo.responsavel.responsavelId
   p.link = mae.corpo.primeiroAcesso.token

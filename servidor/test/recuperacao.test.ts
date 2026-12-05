@@ -382,6 +382,8 @@ describe('os links que a clinica gera, agora tambem por e-mail', () => {
     const paciente = await api.pedir('POST', '/pacientes', { cookie: c.bruno, corpo: { ...PACIENTE, profissionalResponsavelId: u.bruno } })
     expect(paciente.status, JSON.stringify(paciente.corpo)).toBe(201)
     const pacienteId = paciente.corpo.id
+    // Item 27: o link para nova senha do responsavel e escrita: a coordenacao o gera na propria equipe.
+    await prisma.equipePaciente.create({ data: { pacienteId, profissionalId: u.coord } })
     const mae = await api.pedir('POST', `/pacientes/${pacienteId}/responsaveis`, {
       cookie: c.bruno,
       corpo: { nome: 'Patrícia Ribeiro', email: 'patricia@teste.example', telefone: '(92) 90000-0001', parentesco: 'Mãe', responsavelLegal: true },

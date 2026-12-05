@@ -54,7 +54,10 @@ export interface ServicoAutenticacao {
 }
 
 export interface ServicoPaciente {
-  /** Terapeuta ve apenas os pacientes que acompanha; coordenador ve todos. */
+  /**
+   * O profissional da clinica ve so a propria equipe; a coordenacao ve todos,
+   * com `daMinhaEquipe` (item 27). A lista nao abre prontuario.
+   */
   listar(filtro?: FiltroPaciente): Promise<Pagina<PacienteResumo>>
   obter(id: string): Promise<PacienteDetalhe>
   criar(dados: NovoPaciente): Promise<PacienteDetalhe>
@@ -83,7 +86,8 @@ export interface ServicoPaciente {
   editarResponsavel(pacienteId: string, responsavelId: string, dados: EdicaoResponsavel): Promise<ResponsavelNaFicha>
   /**
    * A trilha de autonomia (UC23, item 24), pela equipe do paciente e pela
-   * coordenacao. A mesma resposta da familia; a leitura entra na auditoria.
+   * coordenacao com supervisao (item 27). A mesma resposta da familia; a
+   * leitura entra na auditoria.
    */
   obterTrilhaAutonomia(pacienteId: string): Promise<TrilhaAutonomia>
 }

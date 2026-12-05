@@ -10,7 +10,7 @@ import {
 } from '@sinctea/compartilhado/dominio/relatorio'
 import type { RelatorioEvolucao as LinhaRelatorio } from '../gerado/client.js'
 import { ServicoBanco } from '../banco/servico-banco.js'
-import { exigirPacienteClinico } from '../clinica/alcance.js'
+import { exigirPacienteClinico, lerPacienteClinico } from '../clinica/alcance.js'
 import { deDataCivil, paraDataCivil, paraObjetivo } from '../clinica/mapeadores.js'
 import type { DoPaciente } from '../clinica/servico-planos.js'
 import type { SessaoServidor } from '../http/tipos-http.js'
@@ -58,7 +58,7 @@ export class ServicoRelatorios {
 
   /** A previa le as sessoes do paciente: o controlador a registra como leitura. */
   async previsualizar(sessao: SessaoServidor, pacienteId: string, corpo: unknown): Promise<ConteudoRelatorio> {
-    const paciente = await exigirPacienteClinico(this.banco, sessao, pacienteId)
+    const paciente = await lerPacienteClinico(this.banco, sessao, pacienteId)
     const pedido = lerPedido(corpo)
     exigirValido(validarPedidoRelatorio(pedido, diaCivilEm(new Date()), { emitir: false }))
     return this.montar(paciente.id, pedido)
@@ -94,7 +94,7 @@ export class ServicoRelatorios {
   }
 
   async listarPorPaciente(sessao: SessaoServidor, pacienteId: string, filtro: FiltroPaginacao): Promise<Pagina<RelatorioEvolucao>> {
-    const paciente = await exigirPacienteClinico(this.banco, sessao, pacienteId)
+    const paciente = await lerPacienteClinico(this.banco, sessao, pacienteId)
     const porPagina = Math.min(100, Math.max(1, Math.floor(filtro.porPagina ?? 10)))
     const pagina = Math.max(1, Math.floor(filtro.pagina ?? 1))
     const where = { pacienteId: paciente.id }
@@ -110,7 +110,7 @@ export class ServicoRelatorios {
   async obter(sessao: SessaoServidor, relatorioId: string): Promise<DoPaciente<RelatorioEvolucao>> {
     const linha = await this.banco.relatorioEvolucao.findUnique({ where: { id: exigirUuid(relatorioId, 'Relatório') } })
     if (!linha) throw new ErroServico('NAO_ENCONTRADO', 'Relatório não encontrado.')
-    await exigirPacienteClinico(this.banco, sessao, linha.pacienteId)
+    await lerPacienteClinico(this.banco, sessao, linha.pacienteId)
     return { resultado: paraRelatorio(linha), pacienteId: linha.pacienteId }
   }
 }

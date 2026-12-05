@@ -18,7 +18,7 @@ import {
 } from '@sinctea/compartilhado/dominio/agenda'
 import { anterioresQueMudaram } from '@sinctea/compartilhado/dominio/auditoria'
 import { jsonCanonico } from '@sinctea/compartilhado/dominio/hash'
-import { alcancaClinicamente, exigirPacienteClinico } from './acesso'
+import { daEquipe, exigirPacienteClinico, lerPacienteClinico, type OpcoesDoAlcance } from './acesso'
 import {
   auditar, banco, exigirPerfil, exigirSessao, exigirValido, gerarId, naoEncontrado, negar, paginar,
   relogio, responder, type SessaoServidor,
@@ -59,7 +59,10 @@ function exigirPlanoAguardando(planoId: string): { sessao: SessaoServidor; plano
 
 export const planosMock: ServicoPlano = {
   obterPorPaciente: (pacienteId) => responder(() => {
-    const { sessao } = exigirPacienteClinico(pacienteId, 'PlanoTerapeutico')
+    // Tela 12 (item 27): a coordenacao de fora da equipe le, sem motivo, o plano que aguarda validacao.
+    const { sessao } = lerPacienteClinico(pacienteId, 'PlanoTerapeutico', {
+      validacao: (p) => banco.planos.find((x) => x.pacienteId === p.id)?.status === 'AGUARDANDO_VALIDACAO',
+    })
     const plano = banco.planos.find((p) => p.pacienteId === pacienteId) ?? naoEncontrado('Plano terapêutico')
     auditar(sessao, { acao: 'LEITURA_AUTORIZADA', entidade: 'PlanoTerapeutico', idEntidade: plano.id, pacienteId, detalhe: 'Leitura do plano.' })
     return plano
@@ -215,7 +218,7 @@ export const planosMock: ServicoPlano = {
   obterEvolucao: (objetivoId) => responder(() => {
     const plano = banco.planos.find((p) => p.objetivos.some((o) => o.id === objetivoId))
     if (!plano) naoEncontrado('Objetivo')
-    const { sessao } = exigirPacienteClinico(plano.pacienteId, 'Objetivo')
+    const { sessao } = lerPacienteClinico(plano.pacienteId, 'Objetivo')
     const objetivo = plano.objetivos.find((o) => o.id === objetivoId)!
     const atividades = banco.atividades.filter((a) => a.pacienteId === plano.pacienteId)
     const daCasa = new Set(atividades.map((a) => a.id))
@@ -250,7 +253,7 @@ export const planosMock: ServicoPlano = {
   }),
 
   listarCartoes: (objetivoId) => responder(() => {
-    const { sessao, plano } = objetivoAlcancado(objetivoId)
+    const { sessao, plano } = objetivoAlcancado(objetivoId, { leitura: true })
     auditar(sessao, { acao: 'LEITURA_AUTORIZADA', entidade: 'CartaoEstrategia', pacienteId: plano.pacienteId, detalhe: 'Cartões de estratégias do objetivo.' })
     return banco.cartoes.filter((c) => c.objetivoId === objetivoId)
   }),
@@ -273,10 +276,10 @@ export const planosMock: ServicoPlano = {
   }),
 }
 
-function objetivoAlcancado(objetivoId: string) {
+function objetivoAlcancado(objetivoId: string, opcoes: OpcoesDoAlcance = {}) {
   const plano = banco.planos.find((p) => p.objetivos.some((o) => o.id === objetivoId))
   if (!plano) naoEncontrado('Objetivo')
-  const { sessao } = exigirPacienteClinico(plano.pacienteId, 'CartaoEstrategia')
+  const { sessao } = exigirPacienteClinico(plano.pacienteId, 'CartaoEstrategia', opcoes)
   return { sessao, plano }
 }
 
@@ -342,9 +345,11 @@ export const sessoesMock: ServicoSessao = {
     const autenticada = exigirPerfil(['TERAPEUTA', 'COORDENADOR'], 'Sessao')
     // O dia e o de Manaus, como no servidor (item 19b), e nao o da maquina.
     const dia = filtro.dia ?? diaCivilEm(relogio.agora())
-    // Agenda e de quem atende: mesmo o coordenador ve apenas as proprias sessoes aqui.
+    // Agenda e de quem atende: mesmo o coordenador ve apenas as proprias sessoes aqui,
+    // e so dos pacientes da equipe dele (item 27): quem saiu da equipe deixa de ver o paciente.
+    const daMinhaEquipe = (pacienteId: string) => banco.pacientes.some((p) => p.id === pacienteId && daEquipe(autenticada, p))
     const itens: ItemAgenda[] = banco.sessoes
-      .filter((s) => s.profissionalId === autenticada.usuario.id && diaDoAgendamento(s.inicioPrevistoEm) === dia)
+      .filter((s) => s.profissionalId === autenticada.usuario.id && diaDoAgendamento(s.inicioPrevistoEm) === dia && daMinhaEquipe(s.pacienteId))
       .sort((a, b) => a.inicioPrevistoEm.localeCompare(b.inicioPrevistoEm) || a.id.localeCompare(b.id))
       .map(itemDaAgenda)
     auditar(autenticada, { acao: 'LEITURA_AUTORIZADA', entidade: 'Sessao', detalhe: `Agenda de ${emDataCivil(dia)}: ${itens.length}.` })
@@ -352,7 +357,7 @@ export const sessoesMock: ServicoSessao = {
   }),
 
   listarProximas: (pacienteId, filtro = {}) => responder(() => {
-    const { sessao } = exigirPacienteClinico(pacienteId, 'Sessao')
+    const { sessao } = lerPacienteClinico(pacienteId, 'Sessao')
     const hoje = diaCivilEm(relogio.agora())
     const itens = banco.sessoes
       .filter((s) => s.pacienteId === pacienteId && s.situacao === 'AGENDADA' && diaDoAgendamento(s.inicioPrevistoEm) >= hoje)
@@ -363,7 +368,7 @@ export const sessoesMock: ServicoSessao = {
   }),
 
   listarPorPaciente: (pacienteId, filtro = {}) => responder(() => {
-    const { sessao } = exigirPacienteClinico(pacienteId, 'Sessao')
+    const { sessao } = lerPacienteClinico(pacienteId, 'Sessao')
     auditar(sessao, { acao: 'LEITURA_AUTORIZADA', entidade: 'Sessao', pacienteId, detalhe: 'Histórico de sessões.' })
     // Da mais recente para a mais antiga; a agendada e a cancelada, sem numero, vao para o fim.
     const itens = banco.sessoes
@@ -374,7 +379,7 @@ export const sessoesMock: ServicoSessao = {
 
   obter: (id) => responder(() => {
     const sessao = buscarSessao(id)
-    exigirPacienteClinico(sessao.pacienteId, 'Sessao')
+    lerPacienteClinico(sessao.pacienteId, 'Sessao')
     return sessao
   }),
 
@@ -521,7 +526,7 @@ export const sessoesMock: ServicoSessao = {
 
 export const ocorrenciasMock: ServicoOcorrencia = {
   listarPorPaciente: (pacienteId, filtro = {}) => responder(() => {
-    const { sessao } = exigirPacienteClinico(pacienteId, 'OcorrenciaComportamental')
+    const { sessao } = lerPacienteClinico(pacienteId, 'OcorrenciaComportamental')
     auditar(sessao, { acao: 'LEITURA_AUTORIZADA', entidade: 'OcorrenciaComportamental', pacienteId, detalhe: 'Histórico de ocorrências.' })
     const itens = banco.ocorrenciasComportamentais
       .filter((o) => o.pacienteId === pacienteId)
@@ -581,7 +586,8 @@ export const ocorrenciasMock: ServicoOcorrencia = {
       .sort((a, b) => b.registradaEm.localeCompare(a.registradaEm))
       .flatMap((o) => {
         const paciente = banco.pacientes.find((p) => p.id === o.pacienteId)
-        if (!paciente || !alcancaClinicamente(sessao, paciente)) return []
+        // So a equipe do paciente, a coordenacao inclusive (item 27).
+        if (!paciente || !daEquipe(sessao, paciente)) return []
         // O aviso e sobre o evento clinico que o relato gerou, e sai da lista
         // quando a leitura clinica acontece: o painel mostra o que ainda
         // espera pelo profissional, nao o historico da escola.

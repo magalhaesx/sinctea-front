@@ -8,7 +8,7 @@ import {
   validarNovaAtividadeCasa,
 } from '@sinctea/compartilhado/dominio/regras'
 import { ServicoBanco } from '../banco/servico-banco.js'
-import { exigirPacienteClinico } from '../clinica/alcance.js'
+import { exigirPacienteClinico, lerPacienteClinico } from '../clinica/alcance.js'
 import {
   deDataCivil, OBJETIVO_DA_ATIVIDADE, paraAtividade, paraExecucao, QUEM_REGISTROU,
 } from '../clinica/mapeadores.js'
@@ -38,13 +38,17 @@ const FORMATO_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 export class ServicoAtividades {
   constructor(private readonly banco: ServicoBanco) {}
 
-  /** A familia pelo vinculo; o resto, pelo alcance clinico, que nega professor e administrador. */
+  /**
+   * Para ler: a familia pelo vinculo; o resto, pelo alcance clinico, que nega
+   * professor e administrador, e deixa a coordenacao de fora da equipe so com
+   * a supervisao (item 27).
+   */
   private async alcancarPaciente(sessao: SessaoServidor, pacienteId: string): Promise<{ pacienteId: string; daFamilia: boolean }> {
     if (sessao.perfilAtivo === 'RESPONSAVEL') {
       const { paciente } = await exigirPacienteDaFamilia(this.banco, sessao, pacienteId)
       return { pacienteId: paciente.id, daFamilia: true }
     }
-    const paciente = await exigirPacienteClinico(this.banco, sessao, pacienteId)
+    const paciente = await lerPacienteClinico(this.banco, sessao, pacienteId)
     return { pacienteId: paciente.id, daFamilia: false }
   }
 

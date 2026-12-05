@@ -66,6 +66,7 @@ let endereco: string
 
 const u = {
   terapeuta: uuidV7(), desativado: uuidV7(), novato: uuidV7(), corrida: uuidV7(), vencido: uuidV7(),
+  coordPrimeiro: uuidV7(), coordAdmin: uuidV7(),
 }
 
 interface Resposta { status: number; corpo: any; cookies: string[] }
@@ -102,7 +103,7 @@ async function entrarComo(email: string, senha = SENHA): Promise<string> {
   return cookieDaSessao(r)
 }
 
-async function criarUsuario(id: string, email: string, opcoes: { ativo?: boolean; perfis?: ('TERAPEUTA' | 'COORDENADOR')[]; senha?: string | null } = {}) {
+async function criarUsuario(id: string, email: string, opcoes: { ativo?: boolean; perfis?: ('TERAPEUTA' | 'COORDENADOR' | 'ADMINISTRADOR')[]; senha?: string | null } = {}) {
   await prisma.usuario.create({ data: {
     id, nome: `Pessoa ${email}`, email,
     senhaHash: opcoes.senha === null ? await hashDeSenhaDesconhecida() : await hashDaSenha(opcoes.senha ?? SENHA),
@@ -122,6 +123,9 @@ beforeAll(async () => {
   await criarUsuario(u.novato, 'novato@teste.example', { senha: null })
   await criarUsuario(u.corrida, 'corrida@teste.example', { senha: null })
   await criarUsuario(u.vencido, 'vencido@teste.example', { senha: null })
+  // Item 27: gravados com a coordenacao primeiro, como a tela 14 os mandava quando se marcava ela antes.
+  await criarUsuario(u.coordPrimeiro, 'coord.primeiro@teste.example', { perfis: ['COORDENADOR', 'TERAPEUTA'] })
+  await criarUsuario(u.coordAdmin, 'coord.admin@teste.example', { perfis: ['ADMINISTRADOR', 'COORDENADOR'] })
 
   aplicacao = await NestFactory.create(ModuloDeTeste, { logger: false })
   aplicacao.setGlobalPrefix('api')
@@ -171,6 +175,17 @@ describe('entrar', () => {
     const linhas = await prisma.sessaoLogin.findMany({ where: { usuarioId: u.terapeuta } })
     expect(linhas.map((l) => l.tokenResumo)).toContain(sha256(token))
     expect(linhas.some((l) => l.tokenResumo === token)).toBe(false)
+  })
+
+  it('item 27: a conta com mais de um perfil entra no de menor alcance, qualquer que seja a ordem gravada', async () => {
+    // Antes do item 27, entrava o primeiro perfil gravado: aqui, a coordenacao.
+    const r = await pedir('POST', '/auth/entrar', { corpo: { email: 'coord.primeiro@teste.example', senha: SENHA } })
+    expect(r.corpo.perfilAtivo).toBe('TERAPEUTA')
+    expect((await pedir('GET', '/auth/sessao', { cookie: cookieDaSessao(r) })).corpo.perfilAtivo).toBe('TERAPEUTA')
+    // A troca continua na tela 21.
+    expect((await pedir('POST', '/auth/perfil', { corpo: { perfil: 'COORDENADOR' }, cookie: cookieDaSessao(r) })).corpo.perfilAtivo).toBe('COORDENADOR')
+    // Entre coordenacao e administracao, a ordem da tela 14.
+    expect((await pedir('POST', '/auth/entrar', { corpo: { email: 'coord.admin@teste.example', senha: SENHA } })).corpo.perfilAtivo).toBe('COORDENADOR')
   })
 
   it('a entrada de demonstracao nao existe no sistema real', async () => {

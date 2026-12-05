@@ -113,13 +113,17 @@ const PERFIS: Perfil[] = [
   {
     nome: 'coordenacao',
     email: CONTAS.coordenacao,
-    rotas: async () => [
-      ['Tela 11, indicadores', '/app/coordenacao'],
-      ['Tela 12, validar planos', '/app/coordenacao/planos'],
-      ['Tela 13, auditoria', '/app/coordenacao/auditoria'],
-      ['Tela 21, perfil e preferencias', '/app/conta'],
-      ['Tela 20, ajuda', '/app/ajuda'],
-    ],
+    rotas: async (page) => {
+      // Item 27: a conta da semente entra como profissional da clinica, o perfil de menor alcance.
+      await trocarPerfil(page, 'COORDENADOR')
+      return [
+        ['Tela 11, indicadores', '/app/coordenacao'],
+        ['Tela 12, validar planos', '/app/coordenacao/planos'],
+        ['Tela 13, auditoria', '/app/coordenacao/auditoria'],
+        ['Tela 21, perfil e preferencias', '/app/conta'],
+        ['Tela 20, ajuda', '/app/ajuda'],
+      ]
+    },
   },
   {
     nome: 'administracao',

@@ -82,6 +82,15 @@ export function cookieDaSessao(r: Resposta): string {
 
 type Tipo = 'PROFISSIONAL' | 'RESPONSAVEL' | 'PROFESSOR_AEE'
 
+/**
+ * Item 27: poe o profissional na equipe do paciente, direto no banco. A
+ * coordenacao alcanca dado clinico so da propria equipe, como o profissional
+ * da clinica; os testes que a fazem trabalhar num paciente a poem na equipe.
+ */
+export async function naEquipe(prisma: PrismaClient, pacienteId: string, profissionalId: string): Promise<void> {
+  await prisma.equipePaciente.create({ data: { pacienteId, profissionalId } })
+}
+
 /** Usuario ficticio com senha de teste, e a linha da subclasse. */
 export async function criarUsuario(prisma: PrismaClient, opcoes: {
   email: string; nome?: string; perfis: Perfil[]; tipo?: Tipo; ativo?: boolean; senha?: string

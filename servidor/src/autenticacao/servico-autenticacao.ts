@@ -6,6 +6,7 @@ import {
 import {
   calcularExpiracaoPrimeiroAcesso, erroDaSenhaNova, normalizarEmail, situacaoPrimeiroAcesso,
 } from '@sinctea/compartilhado/dominio/regras'
+import { perfilDeEntrada } from '@sinctea/compartilhado/dominio/perfis'
 import { LINK_DE_RECUPERACAO_QUE_NAO_VALE, calcularExpiracaoRecuperacao } from '@sinctea/compartilhado/dominio/recuperacao'
 import { ServicoAuditoria } from '../auditoria/servico-auditoria.js'
 import { ServicoBanco } from '../banco/servico-banco.js'
@@ -117,7 +118,8 @@ export class ServicoAutenticacao {
     const atualizado = await this.banco.usuario.update({
       where: { id: usuario.id }, data: { ultimoAcessoEm: new Date() },
     })
-    const perfilAtivo = usuario.perfis[0]
+    // Item 27: o perfil de menor alcance da conta, e nao o primeiro gravado.
+    const perfilAtivo = perfilDeEntrada(usuario.perfis)
     await this.sessoes.abrir(usuario.id, perfilAtivo, requisicao, resposta, vaga)
     return this.sessaoUsuario(atualizado, perfilAtivo, vaga)
   }
@@ -242,7 +244,8 @@ export class ServicoAutenticacao {
       })
     })
 
-    const perfilAtivo = usuario.perfis[0]
+    // Item 27: o perfil de menor alcance da conta, e nao o primeiro gravado.
+    const perfilAtivo = perfilDeEntrada(usuario.perfis)
     await this.sessoes.abrir(usuario.id, perfilAtivo, requisicao, resposta, vaga)
     await this.auditoria.registrar(
       { sessaoId: '', perfilAtivo, usuario },

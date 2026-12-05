@@ -266,6 +266,8 @@ describe('sessao, registro e dominio', () => {
 
   beforeAll(async () => {
     p1 = await novoPaciente(c.ana, 'Enzo Ficticio', u.ana)
+    // Item 27: a Duda, da coordenacao, e da equipe do Enzo; mesmo assim, so quem conduz registra.
+    await prisma.equipePaciente.create({ data: { pacienteId: p1, profissionalId: u.duda } })
     const plano = await api.pedir('POST', `/pacientes/${p1}/plano`, { cookie: c.ana, corpo: { dataInicio: '2026-10-16', dataRevisao: '2027-04-16' } })
     planoId = plano.corpo.id
     objetivoId = (await api.pedir('POST', `/planos/${plano.corpo.id}/objetivos`, { cookie: c.ana, corpo: OBJETIVO })).corpo.id

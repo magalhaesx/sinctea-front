@@ -4,7 +4,7 @@ import { ENTIDADES_ADMINISTRATIVAS } from '@sinctea/compartilhado/dominio/audito
 import { resumoDoToken } from '../src/autenticacao/servico-sessoes.js'
 import type { PrismaClient } from '../src/gerado/client.js'
 import { clienteDe, criarBancoMigrado } from './apoio/banco.js'
-import { criarUsuario, subirApi, type Api } from './apoio/api.js'
+import { criarUsuario, naEquipe, subirApi, type Api } from './apoio/api.js'
 
 /**
  * Item 13: o que o administrador faz alem de gerenciar usuarios, sem nunca
@@ -68,6 +68,8 @@ beforeAll(async () => {
   p.paciente = (await api.pedir('POST', '/pacientes', {
     cookie: c.ana, corpo: { nome: PACIENTE, dataNascimento: '2019-03-12', nivelSuporte: 2, profissionalResponsavelId: u.ana },
   })).corpo.id
+  // Item 27: a coordenacao alcanca so a propria equipe; aqui, ela e da equipe do paciente.
+  await naEquipe(prisma, p.paciente, u.coord)
   expect((await api.pedir('GET', '/pacientes', { cookie: c.ana })).status).toBe(200)
   expect((await api.pedir('GET', `/pacientes/${p.paciente}`, { cookie: c.ana })).status).toBe(200)
   const mae = await api.pedir('POST', `/pacientes/${p.paciente}/responsaveis`, {

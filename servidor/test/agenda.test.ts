@@ -3,7 +3,7 @@ import { instanteEmManaus } from '@sinctea/compartilhado/dominio/agenda'
 import { diaCivilEm, emDataCivil, somarDias } from '@sinctea/compartilhado/dominio/datas'
 import type { PrismaClient } from '../src/gerado/client.js'
 import { clienteDe, criarBancoMigrado } from './apoio/banco.js'
-import { criarUsuario, subirApi, type Api } from './apoio/api.js'
+import { criarUsuario, naEquipe, subirApi, type Api } from './apoio/api.js'
 
 /**
  * Item 19b: o agendamento, pela API, num banco que comeca vazio. Quem agenda
@@ -70,6 +70,8 @@ beforeAll(async () => {
   p.objetivoMiguel = miguel.objetivo
   // Bruno tambem e da equipe do Miguel; Dani, de nenhuma.
   await prisma.equipePaciente.create({ data: { pacienteId: p.miguel, profissionalId: u.bruno } })
+  // Item 27: a coordenacao alcanca so a propria equipe; aqui, ela e da equipe do Miguel.
+  await naEquipe(prisma, p.miguel, u.coord)
   p.luna = (await pacienteComPlano('Luna Ficticia')).id
   const nina = await pacienteComPlano('Nina Ficticia')
   p.nina = nina.id

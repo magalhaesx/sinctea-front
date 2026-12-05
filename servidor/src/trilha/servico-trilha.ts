@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import type { TrilhaAutonomia } from '@sinctea/compartilhado'
 import { montarTrilha } from '@sinctea/compartilhado/dominio/trilha'
 import { ServicoBanco } from '../banco/servico-banco.js'
-import { exigirPacienteClinico } from '../clinica/alcance.js'
+import { lerPacienteClinico } from '../clinica/alcance.js'
 import { exigirPacienteDaFamilia } from '../familia/acesso-familia.js'
 import type { SessaoServidor } from '../http/tipos-http.js'
 
@@ -21,7 +21,7 @@ export class ServicoTrilha {
 
   /** A equipe do paciente e a coordenacao. */
   async daClinica(sessao: SessaoServidor, pacienteId: string): Promise<TrilhaAutonomia> {
-    return this.montar(await exigirPacienteClinico(this.banco, sessao, pacienteId))
+    return this.montar(await lerPacienteClinico(this.banco, sessao, pacienteId))
   }
 
   /** Qualquer responsavel vinculado, legal ou nao: ler nao amplia o acesso de ninguem. */

@@ -16,7 +16,7 @@ import { ServicoBanco } from '../banco/servico-banco.js'
 import { paginar, porNome } from '../http/paginacao.js'
 import type { SessaoServidor } from '../http/tipos-http.js'
 import { exigirUuid, exigirValido, textoOuVazio } from '../http/validacao.js'
-import { alcancaClinicamente, exigirPacienteClinico } from './alcance.js'
+import { daEquipe, exigirPacienteClinico, lerPacienteClinico } from './alcance.js'
 import { comoNivel, deDataCivil, paraConsentimento, paraDataCivil, paraResponsavelNaFicha } from './mapeadores.js'
 import type { Editado } from './servico-planos.js'
 
@@ -44,13 +44,18 @@ export class ServicoPacientes {
     private readonly autenticacao: ServicoAutenticacao,
   ) {}
 
-  /** Terapeuta ve apenas os pacientes que acompanha; coordenador ve todos. */
+  /**
+   * O profissional da clinica ve so os pacientes da propria equipe; a
+   * coordenacao ve todos, e a lista diz quais sao da equipe dela (item 27). A
+   * lista nao abre prontuario: e a funcao da coordenacao, sem motivo.
+   */
   async listar(sessao: SessaoServidor, filtro: FiltroPaciente): Promise<Pagina<PacienteResumo>> {
     const busca = filtro.busca ? paraBusca(filtro.busca.trim()) : ''
+    const coordenacao = sessao.perfilAtivo === 'COORDENADOR'
     const linhas = await this.banco.paciente.findMany({
       where: {
         ativo: true,
-        ...(sessao.perfilAtivo === 'COORDENADOR' ? {} : { equipe: { some: { profissionalId: sessao.usuario.id } } }),
+        ...(coordenacao ? {} : { equipe: { some: { profissionalId: sessao.usuario.id } } }),
         ...(filtro.profissionalId ? { profissionalResponsavelId: filtro.profissionalId } : {}),
         ...(filtro.nivelSuporte ? { nivelSuporte: filtro.nivelSuporte } : {}),
       },
@@ -63,14 +68,16 @@ export class ServicoPacientes {
     })
     const agora = new Date()
     const itens = linhas
+      .map((p) => ({ ...p, daMinhaEquipe: daEquipe(sessao, p.equipe.map((e) => e.profissionalId)) }))
       // A consulta ja recorta; a regra repetida aqui e a mesma do alcance da ficha.
-      .filter((p) => alcancaClinicamente(sessao, p.equipe.map((e) => e.profissionalId)))
+      .filter((p) => coordenacao || p.daMinhaEquipe)
       .filter((p) => !busca || paraBusca(p.nome).includes(busca))
       .map((p): PacienteResumo => ({
         id: p.id, nome: p.nome, idade: idadeEmAnos(paraDataCivil(p.dataNascimento), agora), nivelSuporte: comoNivel(p.nivelSuporte),
         profissionalResponsavel: { id: p.profissionalResponsavelId, nome: p.profissionalResponsavel.usuario.nome, especialidade: p.profissionalResponsavel.especialidade },
         situacaoPlano: (p.planos[0]?.status ?? 'SEM_PLANO') as SituacaoPlano,
         ultimaSessaoEm: ultimaDe(p.sessoes),
+        daMinhaEquipe: p.daMinhaEquipe,
       }))
       .filter((p) => !filtro.situacaoPlano || p.situacaoPlano === filtro.situacaoPlano)
       .sort(porNome)
@@ -78,7 +85,7 @@ export class ServicoPacientes {
   }
 
   async obter(sessao: SessaoServidor, pacienteId: string): Promise<PacienteDetalhe> {
-    const { id } = await exigirPacienteClinico(this.banco, sessao, pacienteId)
+    const { id } = await lerPacienteClinico(this.banco, sessao, pacienteId)
     return this.detalhe(id)
   }
 

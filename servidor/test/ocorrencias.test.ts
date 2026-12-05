@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
 import { diaCivilEm } from '@sinctea/compartilhado/dominio/datas'
 import type { PrismaClient } from '../src/gerado/client.js'
 import { clienteDe, criarBancoMigrado } from './apoio/banco.js'
-import { cookieDaSessao, criarUsuario, subirApi, type Api } from './apoio/api.js'
+import { cookieDaSessao, criarUsuario, naEquipe, subirApi, type Api } from './apoio/api.js'
 
 /**
  * Item 6 do caminho principal: o fim do ciclo clinica–escola, pela API, num
@@ -43,6 +43,8 @@ beforeAll(async () => {
   p.miguel = (await api.pedir('POST', '/pacientes', {
     cookie: c.ana, corpo: { nome: 'Miguel Ficticio Santana', dataNascimento: '2019-03-12', nivelSuporte: 2, profissionalResponsavelId: u.ana },
   })).corpo.id
+  // Item 27: a coordenacao alcanca so a propria equipe; aqui, ela e da equipe do Miguel.
+  await naEquipe(prisma, p.miguel, u.coord)
   const mae = await api.pedir('POST', `/pacientes/${p.miguel}/responsaveis`, {
     cookie: c.ana, corpo: { nome: 'Patrícia Ficticia', email: 'mae@teste.example', telefone: '(92) 90000-0000', parentesco: 'Mãe', responsavelLegal: true },
   })

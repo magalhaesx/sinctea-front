@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
 import { diaCivilEm } from '@sinctea/compartilhado/dominio/datas'
 import type { PrismaClient } from '../src/gerado/client.js'
 import { clienteDe, criarBancoMigrado } from './apoio/banco.js'
-import { cookieDaSessao, criarUsuario, subirApi, type Api, type Resposta } from './apoio/api.js'
+import { cookieDaSessao, criarUsuario, naEquipe, subirApi, type Api, type Resposta } from './apoio/api.js'
 
 /**
  * Item 24: a trilha de autonomia, pela API, num banco que comeca vazio. A
@@ -90,6 +90,8 @@ beforeAll(async () => {
     cookie: c.ana, corpo: { nome, dataNascimento: '2019-03-12', nivelSuporte: 2, profissionalResponsavelId: u.ana },
   })).corpo.id as string
   p.miguel = await paciente('Miguel Ficticio Santana')
+  // Item 27: a coordenacao alcanca so a propria equipe; aqui, ela e da equipe do Miguel.
+  await naEquipe(prisma, p.miguel, u.coord)
   p.laura = await paciente('Laura Ficticia Reis')
   p.davi = await paciente('Davi Ficticio Farias')
 

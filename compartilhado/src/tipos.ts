@@ -56,6 +56,11 @@ export type MotivoNegativa =
   | 'CONSENTIMENTO_EXPIRADO'
   | 'ESCOPO_NAO_AUTORIZADO'
   | 'FORA_DO_ALCANCE'
+  /**
+   * Item 27: a coordenacao, fora da equipe do paciente, sem supervisao
+   * vigente. A tela pede o motivo do acesso de supervisao.
+   */
+  | 'SUPERVISAO_NECESSARIA'
 
 /** Erro unico da camada de servicos. A interface decide o texto a partir do codigo. */
 export class ErroServico extends Error {
@@ -264,6 +269,12 @@ export interface PacienteResumo {
   profissionalResponsavel: { id: string; nome: string; especialidade: string }
   situacaoPlano: SituacaoPlano
   ultimaSessaoEm: DataIso | null
+  /**
+   * Quem pede e da equipe do paciente (item 27). A coordenacao ve a lista de
+   * todos, e a tela 4 marca "Fora da sua equipe"; o profissional da clinica
+   * so ve a propria equipe.
+   */
+  daMinhaEquipe: boolean
 }
 
 /** Ficha do paciente (tela 5): o paciente com a rede de apoio e a equipe resolvidas. */

@@ -18,7 +18,7 @@ import { ServicoBanco, type TransacaoBanco } from '../banco/servico-banco.js'
 import { paginar } from '../http/paginacao.js'
 import type { SessaoServidor } from '../http/tipos-http.js'
 import { exigirUuid, exigirValido } from '../http/validacao.js'
-import { exigirPacienteClinico } from './alcance.js'
+import { exigirPacienteClinico, lerPacienteClinico, type OpcoesDoAlcance } from './alcance.js'
 import { paraOcorrencia, paraRegistro, paraSessao } from './mapeadores.js'
 import type { DoPaciente, Editado } from './servico-planos.js'
 
@@ -65,7 +65,7 @@ export class ServicoSessoesClinicas {
   constructor(private readonly banco: ServicoBanco) {}
 
   async listarPorPaciente(sessao: SessaoServidor, pacienteId: string, filtro: FiltroSessao): Promise<Pagina<Sessao>> {
-    const paciente = await exigirPacienteClinico(this.banco, sessao, pacienteId)
+    const paciente = await lerPacienteClinico(this.banco, sessao, pacienteId)
     const linhas = await this.banco.sessao.findMany({
       where: { pacienteId: paciente.id, ...(filtro.situacao ? { situacao: filtro.situacao } : {}) },
       // Da mais recente para a mais antiga; a agendada e a cancelada, sem numero, vao para o fim.
@@ -78,6 +78,11 @@ export class ServicoSessoesClinicas {
    * A agenda de quem pede (tela 3): as proprias sessoes, de qualquer situacao,
    * no dia civil de Manaus, pelo horario previsto. Mesmo a coordenacao ve so
    * as dela aqui. Devolve o dia, porque o registro da trilha o nomeia.
+   *
+   * So dos pacientes da equipe de quem pede (item 27): quem saiu da equipe com
+   * um agendamento deixa de ver o paciente na agenda, no pedido seguinte. A
+   * matriz de alcance achou aqui o vazamento — a agenda listava as sessoes de
+   * quem pede, sem olhar a equipe.
    */
   async listarAgenda(sessao: SessaoServidor, filtro: FiltroAgenda): Promise<{ pagina: Pagina<ItemAgenda>; dia: DataCivil }> {
     const dia = filtro.dia ?? diaCivilEm(new Date())
@@ -85,7 +90,7 @@ export class ServicoSessoesClinicas {
       throw new ErroServico('VALIDACAO', 'Informe o dia da agenda no formato AAAA-MM-DD.', { dia: 'Informe o dia da agenda no formato AAAA-MM-DD.' })
     }
     const linhas = await this.banco.sessao.findMany({
-      where: { profissionalId: sessao.usuario.id, inicioPrevistoEm: noDia(dia) },
+      where: { profissionalId: sessao.usuario.id, inicioPrevistoEm: noDia(dia), paciente: { equipe: { some: { profissionalId: sessao.usuario.id } } } },
       include: DA_AGENDA, orderBy: [{ inicioPrevistoEm: 'asc' }, { id: 'asc' }],
     })
     return { pagina: paginar(linhas.map(paraItemAgenda), filtro), dia }
@@ -93,7 +98,7 @@ export class ServicoSessoesClinicas {
 
   /** Os agendamentos do paciente de hoje em diante, em Manaus, de qualquer profissional (tela 5). */
   async listarProximas(sessao: SessaoServidor, pacienteId: string, filtro: FiltroPaginacao): Promise<Pagina<ItemAgenda>> {
-    const paciente = await exigirPacienteClinico(this.banco, sessao, pacienteId)
+    const paciente = await lerPacienteClinico(this.banco, sessao, pacienteId)
     const linhas = await this.banco.sessao.findMany({
       where: { pacienteId: paciente.id, situacao: 'AGENDADA', inicioPrevistoEm: { gte: inicioDoDia(diaCivilEm(new Date())) } },
       include: DA_AGENDA, orderBy: [{ inicioPrevistoEm: 'asc' }, { id: 'asc' }],
@@ -171,15 +176,15 @@ export class ServicoSessoesClinicas {
     return { resultado: paraSessao(cancelada), pacienteId: linha.pacienteId, valorAnterior: jsonCanonico({ situacao: 'AGENDADA' }) }
   }
 
-  private async sessaoAlcancada(sessao: SessaoServidor, sessaoId: string) {
+  private async sessaoAlcancada(sessao: SessaoServidor, sessaoId: string, opcoes: OpcoesDoAlcance = {}) {
     const linha = await this.banco.sessao.findUnique({ where: { id: exigirUuid(sessaoId, 'Sessão') }, include: { registros: true } })
     if (!linha) throw new ErroServico('NAO_ENCONTRADO', 'Sessão não encontrada.')
-    await exigirPacienteClinico(this.banco, sessao, linha.pacienteId)
+    await exigirPacienteClinico(this.banco, sessao, linha.pacienteId, opcoes)
     return linha
   }
 
   async obter(sessao: SessaoServidor, sessaoId: string): Promise<Sessao> {
-    return paraSessao(await this.sessaoAlcancada(sessao, sessaoId))
+    return paraSessao(await this.sessaoAlcancada(sessao, sessaoId, { leitura: true }))
   }
 
   /**

@@ -1,5 +1,6 @@
 import { Injectable, type CallHandler, type ExecutionContext, type NestInterceptor } from '@nestjs/common'
 import { mergeMap, type Observable } from 'rxjs'
+import { comMarcaDeSupervisao } from '@sinctea/compartilhado/dominio/supervisao'
 import { resolver } from '../acesso/metadados.js'
 import type { RequisicaoHttp } from '../http/tipos-http.js'
 import { ServicoAuditoria } from './servico-auditoria.js'
@@ -21,12 +22,14 @@ export class InterceptadorAuditoria implements NestInterceptor {
       const ctx = requisicao.sinctea
       const declaracao = ctx?.declaracao
       if (ctx && declaracao?.acao && !ctx.dispensarRegistro) {
+        const detalhe = ctx.detalhe ?? textoOuNulo(resolver(declaracao.detalhe, requisicao, resposta)) ?? declaracao.entidade
         await this.auditoria.registrar(ctx.sessao, {
           acao: ctx.acao ?? declaracao.acao,
           entidade: declaracao.entidade,
           idEntidade: ctx.idEntidade ?? textoOuNulo(resolver(declaracao.idEntidade, requisicao, resposta)),
           pacienteId: ctx.pacienteId ?? textoOuNulo(resolver(declaracao.pacienteId, requisicao, resposta)),
-          detalhe: ctx.detalhe ?? textoOuNulo(resolver(declaracao.detalhe, requisicao, resposta)) ?? declaracao.entidade,
+          // Item 27: a leitura feita com a supervisao da coordenacao diz isso na trilha.
+          detalhe: ctx.sessao?.supervisao ? comMarcaDeSupervisao(detalhe) : detalhe,
           ipOrigem: requisicao.ip ?? null,
           valorAnterior: ctx.valorAnterior ?? null,
         })

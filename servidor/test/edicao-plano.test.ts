@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
 import { jsonCanonico } from '@sinctea/compartilhado/dominio/hash'
 import type { PrismaClient } from '../src/gerado/client.js'
 import { clienteDe, criarBancoMigrado } from './apoio/banco.js'
-import { criarUsuario, subirApi, type Api } from './apoio/api.js'
+import { criarUsuario, naEquipe, subirApi, type Api } from './apoio/api.js'
 
 /**
  * Item 7, parte 2: editar objetivo (as duas redacoes e o criterio) e as datas
@@ -51,6 +51,8 @@ beforeAll(async () => {
   p.paciente = (await api.pedir('POST', '/pacientes', {
     cookie: c.ana, corpo: { nome: 'Miguel Ficticio', dataNascimento: '2019-03-12', nivelSuporte: 2, profissionalResponsavelId: u.ana },
   })).corpo.id
+  // Item 27: a coordenacao alcanca so a propria equipe; aqui, ela e da equipe do paciente.
+  await naEquipe(prisma, p.paciente, u.coord)
   p.plano = (await api.pedir('POST', `/pacientes/${p.paciente}/plano`, { cookie: c.ana, corpo: { dataInicio: '2026-10-01', dataRevisao: '2027-04-01' } })).corpo.id
   p.objetivo = (await api.pedir('POST', `/planos/${p.plano}/objetivos`, { cookie: c.ana, corpo: OBJETIVO })).corpo.id
 })

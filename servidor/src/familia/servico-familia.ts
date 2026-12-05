@@ -10,7 +10,7 @@ import { resumoDoTermo, VERSAO_CORRENTE_DO_TERMO } from '@sinctea/compartilhado/
 import { Negacao, SEM_PERMISSAO } from '../acesso/negacao.js'
 import { novoToken, resumoDoToken } from '../autenticacao/tokens.js'
 import { ServicoBanco } from '../banco/servico-banco.js'
-import { alcancaClinicamente } from '../clinica/alcance.js'
+import { lerPacienteClinico } from '../clinica/alcance.js'
 import { deDataCivil, paraConsentimento, paraDataCivil } from '../clinica/mapeadores.js'
 import type { DoPaciente } from '../clinica/servico-planos.js'
 import { paginar, porNome } from '../http/paginacao.js'
@@ -66,13 +66,15 @@ export class ServicoFamilia {
 
   async listarConsentimentos(sessao: SessaoServidor, pacienteId: string, filtro: FiltroPaginacao): Promise<Pagina<ConsentimentoDetalhe>> {
     const id = exigirUuid(pacienteId, 'Paciente')
-    const paciente = await this.banco.paciente.findUnique({ where: { id }, include: { equipe: true } })
+    const paciente = await this.banco.paciente.findUnique({ where: { id } })
     if (!paciente) throw new ErroServico('NAO_ENCONTRADO', 'Paciente não encontrado.')
     const daFamilia = sessao.perfilAtivo === 'RESPONSAVEL' &&
       await this.banco.vinculoFamiliar.count({ where: { pacienteId: id, responsavelId: sessao.usuario.id } }) > 0
-    if (!daFamilia && !alcancaClinicamente(sessao, paciente.equipe.map((e) => e.profissionalId))) {
+    if (sessao.perfilAtivo === 'RESPONSAVEL' && !daFamilia) {
       throw new Negacao(SEM_PERMISSAO, { pacienteId: id, detalhe: 'Paciente fora do alcance do perfil.' })
     }
+    // A clinica, pelo alcance clinico: a equipe, ou a coordenacao com a supervisao (item 27).
+    if (!daFamilia) await lerPacienteClinico(this.banco, sessao, id)
     const linhas = await this.banco.consentimento.findMany({
       where: { pacienteId: id }, include: INCLUIR_DETALHE, orderBy: { concedidoEm: 'desc' },
     })

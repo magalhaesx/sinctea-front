@@ -362,7 +362,10 @@ describe('a trilha', () => {
     }
   })
 
-  it('a coordenacao abre cada destino pela API, e a abertura fica na trilha com o paciente', async () => {
+  it('a coordenacao da equipe abre cada destino pela API, e a abertura fica na trilha com o paciente', async () => {
+    // Item 27: a coordenacao abre a ficha da propria equipe; a de fora, com a
+    // supervisao (servidor/test/supervisao.test.ts). Aqui, ela e da equipe dos tres.
+    for (const pacienteId of [p.ana, p.bruno, p.caio]) await prisma.equipePaciente.create({ data: { pacienteId, profissionalId: u.coord } })
     // plano -> tela 6; paciente e consentimento -> ficha (tela 5); objetivo -> tela 8.
     for (const [rota, pacienteId] of [
       [`/pacientes/${p.ana}/plano`, p.ana], [`/pacientes/${p.bruno}`, p.bruno],

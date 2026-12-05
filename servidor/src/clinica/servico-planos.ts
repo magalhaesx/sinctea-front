@@ -15,7 +15,7 @@ import { ServicoBanco } from '../banco/servico-banco.js'
 import { paginar } from '../http/paginacao.js'
 import type { SessaoServidor } from '../http/tipos-http.js'
 import { exigirUuid, exigirValido, textoOuVazio } from '../http/validacao.js'
-import { exigirPacienteClinico } from './alcance.js'
+import { exigirPacienteClinico, lerPacienteClinico, type OpcoesDoAlcance } from './alcance.js'
 import { deDataCivil, paraCartao, paraDataCivil, paraObjetivo, paraPlano, paraSessao } from './mapeadores.js'
 
 /** O resultado e de que paciente ele era: o controlador entrega o paciente a auditoria. */
@@ -39,8 +39,16 @@ const exigirPlanoEditavel = (status: Parameters<typeof planoEditavel>[0]) => {
 export class ServicoPlanos {
   constructor(private readonly banco: ServicoBanco) {}
 
+  /**
+   * O plano mais recente. A coordenacao fora da equipe o le sem motivo quando
+   * ele aguarda validacao (tela 12, item 27); fora disso, com a supervisao.
+   */
   async obterPorPaciente(sessao: SessaoServidor, pacienteId: string): Promise<PlanoTerapeutico> {
-    const paciente = await exigirPacienteClinico(this.banco, sessao, pacienteId)
+    const paciente = await lerPacienteClinico(this.banco, sessao, pacienteId, {
+      validacao: async (id) => (await this.banco.planoTerapeutico.findFirst({
+        where: { pacienteId: id }, orderBy: { dataInicio: 'desc' }, select: { status: true },
+      }))?.status === 'AGUARDANDO_VALIDACAO',
+    })
     const plano = await this.banco.planoTerapeutico.findFirst({
       where: { pacienteId: paciente.id }, orderBy: { dataInicio: 'desc' }, include: { objetivos: true },
     })
@@ -66,13 +74,13 @@ export class ServicoPlanos {
     return paraPlano(plano)
   }
 
-  /** Equipe do paciente ou coordenacao. */
-  private async planoAlcancado(sessao: SessaoServidor, planoId: string) {
+  /** A equipe do paciente; a coordenacao de fora, so como o alcance deixar (item 27). */
+  private async planoAlcancado(sessao: SessaoServidor, planoId: string, opcoes?: (plano: { status: string }) => OpcoesDoAlcance) {
     const plano = await this.banco.planoTerapeutico.findUnique({
       where: { id: exigirUuid(planoId, 'Plano terapêutico') }, include: { objetivos: true },
     })
     if (!plano) throw new ErroServico('NAO_ENCONTRADO', 'Plano terapêutico não encontrado.')
-    await exigirPacienteClinico(this.banco, sessao, plano.pacienteId)
+    await exigirPacienteClinico(this.banco, sessao, plano.pacienteId, opcoes?.(plano))
     return plano
   }
 
@@ -190,7 +198,9 @@ export class ServicoPlanos {
    * validacao viraria assinatura do proprio trabalho.
    */
   private async planoAguardando(sessao: SessaoServidor, planoId: string) {
-    const plano = await this.planoAlcancado(sessao, planoId)
+    // Tela 12 (item 27): a coordenacao decide o plano que aguarda validacao,
+    // seja ou nao da equipe dele, sem motivo. So esse; o resto, pela equipe.
+    const plano = await this.planoAlcancado(sessao, planoId, (p) => ({ validacao: () => p.status === 'AGUARDANDO_VALIDACAO' }))
     if (plano.status !== 'AGUARDANDO_VALIDACAO') throw new ErroServico('CONFLITO', 'Este plano não está aguardando validação.')
     if (plano.autorId === sessao.usuario.id) {
       throw new ErroServico('CONFLITO', 'Você escreveu este plano. A validação precisa de outra pessoa da coordenação.')
@@ -217,12 +227,12 @@ export class ServicoPlanos {
     }))
   }
 
-  private async objetivoAlcancado(sessao: SessaoServidor, objetivoId: string) {
+  private async objetivoAlcancado(sessao: SessaoServidor, objetivoId: string, opcoes: OpcoesDoAlcance = {}) {
     const objetivo = await this.banco.objetivo.findUnique({
       where: { id: exigirUuid(objetivoId, 'Objetivo') }, include: { plano: true },
     })
     if (!objetivo) throw new ErroServico('NAO_ENCONTRADO', 'Objetivo não encontrado.')
-    await exigirPacienteClinico(this.banco, sessao, objetivo.plano.pacienteId)
+    await exigirPacienteClinico(this.banco, sessao, objetivo.plano.pacienteId, opcoes)
     return objetivo
   }
 
@@ -256,7 +266,7 @@ export class ServicoPlanos {
    * evolucao da sessao, nem a observacao da familia, nem o relato da escola.
    */
   async obterEvolucao(sessao: SessaoServidor, objetivoId: string): Promise<DoPaciente<EvolucaoObjetivo>> {
-    const objetivo = await this.objetivoAlcancado(sessao, objetivoId)
+    const objetivo = await this.objetivoAlcancado(sessao, objetivoId, { leitura: true })
     const pacienteId = objetivo.plano.pacienteId
     const [sessoes, atividades, ocorrencias] = await Promise.all([
       this.banco.sessao.findMany({
@@ -290,7 +300,7 @@ export class ServicoPlanos {
   // ------------------------------------------------------------ Cartao de estrategias
 
   async listarCartoes(sessao: SessaoServidor, objetivoId: string): Promise<DoPaciente<CartaoEstrategia[]>> {
-    const objetivo = await this.objetivoAlcancado(sessao, objetivoId)
+    const objetivo = await this.objetivoAlcancado(sessao, objetivoId, { leitura: true })
     const cartoes = await this.banco.cartaoEstrategia.findMany({ where: { objetivoId: objetivo.id }, orderBy: { atualizadoEm: 'asc' } })
     return { resultado: cartoes.map(paraCartao), pacienteId: objetivo.plano.pacienteId }
   }

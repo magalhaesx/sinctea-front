@@ -6,7 +6,7 @@ import { jsonCanonico } from '@sinctea/compartilhado/dominio/hash'
 import {
   emailValido, erroDoMotivoDaNovaSenha, escolaParecida, idadeEmAnos, normalizarEmail, paraBusca, situacaoConsentimento,
 } from '@sinctea/compartilhado/dominio/regras'
-import { alcancaClinicamente, exigirPacienteClinico } from './acesso'
+import { daEquipe, exigirPacienteClinico, lerPacienteClinico } from './acesso'
 import { detalheDaTrilha, trilhaDoMock } from './trilha'
 import {
   auditar, banco, exigirPerfil, exigirSessao, exigirValido, gerarId, negar, paginar, relogio, responder, todosUsuarios, usuarioPorId,
@@ -27,7 +27,7 @@ export function ultimaSessaoDe(pacienteId: string): string | null {
   return datas[datas.length - 1] ?? null
 }
 
-function resumo(p: Paciente): PacienteResumo {
+function resumo(p: Paciente, daMinhaEquipe: boolean): PacienteResumo {
   const responsavel = usuarioPorId(p.profissionalResponsavelId)
   return {
     id: p.id,
@@ -40,6 +40,7 @@ function resumo(p: Paciente): PacienteResumo {
     },
     situacaoPlano: situacaoPlanoDe(p.id),
     ultimaSessaoEm: ultimaSessaoDe(p.id),
+    daMinhaEquipe,
   }
 }
 
@@ -86,25 +87,26 @@ export const pacientesMock: ServicoPaciente = {
     const sessao = exigirPerfil(['TERAPEUTA', 'COORDENADOR'], 'Paciente')
     const busca = filtro.busca ? normalizar(filtro.busca.trim()) : ''
     const itens = banco.pacientes
-      .filter((p) => p.ativo && alcancaClinicamente(sessao, p))
+      // A coordenacao ve todos, marcados; o profissional da clinica, so a propria equipe (item 27).
+      .filter((p) => p.ativo && (sessao.perfilAtivo === 'COORDENADOR' || daEquipe(sessao, p)))
       .filter((p) => !busca || normalizar(p.nome).includes(busca))
       .filter((p) => !filtro.profissionalId || p.profissionalResponsavelId === filtro.profissionalId)
       .filter((p) => !filtro.nivelSuporte || p.nivelSuporte === filtro.nivelSuporte)
       .filter((p) => !filtro.situacaoPlano || situacaoPlanoDe(p.id) === filtro.situacaoPlano)
       .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
-      .map(resumo)
+      .map((p) => resumo(p, daEquipe(sessao, p)))
     return paginar(itens, filtro)
   }),
 
   obter: (id) => responder(() => {
-    const { sessao, paciente } = exigirPacienteClinico(id, 'Paciente')
+    const { sessao, paciente } = lerPacienteClinico(id, 'Paciente')
     auditar(sessao, { acao: 'LEITURA_AUTORIZADA', entidade: 'Paciente', idEntidade: id, pacienteId: id, detalhe: 'Ficha do paciente.' })
     return detalhe(paciente)
   }),
 
   // A equipe do paciente e a coordenacao: a mesma resposta da familia (item 24).
   obterTrilhaAutonomia: (id) => responder(() => {
-    const { sessao, paciente } = exigirPacienteClinico(id, 'TrilhaAutonomia')
+    const { sessao, paciente } = lerPacienteClinico(id, 'TrilhaAutonomia')
     const trilha = trilhaDoMock(paciente)
     auditar(sessao, { acao: 'LEITURA_AUTORIZADA', entidade: 'TrilhaAutonomia', pacienteId: id, detalhe: detalheDaTrilha(trilha) })
     return trilha

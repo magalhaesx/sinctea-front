@@ -23,6 +23,14 @@ export interface UsuarioDaSessao {
   ultimoAcessoEm: Date | null
 }
 
+/** A concessao de supervisao que vale agora (item 27): so leitura, por 8 horas. */
+export interface SupervisaoVigente {
+  pacienteId: string
+  concedidaEm: Date
+  ate: Date
+  motivo: string
+}
+
 /** Quem esta agindo, resolvido pelo cookie a cada requisicao. */
 export interface SessaoServidor {
   sessaoId: string
@@ -30,6 +38,12 @@ export interface SessaoServidor {
   perfilAtivo: Perfil
   /** A vaga do navegador em que a sessao esta (item 9). */
   vaga?: number
+  /**
+   * A requisicao leu o paciente com a supervisao da coordenacao (item 27). O
+   * objeto e desta requisicao: o interceptador marca a linha da trilha com
+   * "(supervisão)".
+   */
+  supervisao?: SupervisaoVigente
 }
 
 /** O que a guarda deixa na requisicao para o interceptador e o filtro. */

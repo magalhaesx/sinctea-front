@@ -4,7 +4,7 @@ import { diaCivilEm, inicioDoDia } from '@sinctea/compartilhado/dominio/datas'
 import { jsonCanonico, resumoSha256 } from '@sinctea/compartilhado/dominio/hash'
 import type { PrismaClient } from '../src/gerado/client.js'
 import { clienteDe, criarBancoMigrado } from './apoio/banco.js'
-import { cookieDaSessao, criarUsuario, subirApi, type Api, type Resposta } from './apoio/api.js'
+import { cookieDaSessao, criarUsuario, naEquipe, subirApi, type Api, type Resposta } from './apoio/api.js'
 
 /**
  * Item 18: o relatorio de evolucao, pela API, num banco que comeca vazio. So
@@ -77,6 +77,8 @@ beforeAll(async () => {
     cookie: c.ana, corpo: { nome: 'Miguel Ficticio Santana', dataNascimento: '2019-03-12', nivelSuporte: 2, profissionalResponsavelId: u.ana },
   })).corpo.id
   await prisma.equipePaciente.create({ data: { pacienteId: p.miguel, profissionalId: u.sem } })
+  // Item 27: a coordenacao alcanca so a propria equipe; aqui, ela e da equipe do Miguel.
+  await naEquipe(prisma, p.miguel, u.coord)
   const plano = (await api.pedir('POST', `/pacientes/${p.miguel}/plano`, { cookie: c.ana, corpo: { dataInicio: '2026-01-01', dataRevisao: '2027-04-01' } })).corpo.id
   p.o1 = (await api.pedir('POST', `/planos/${plano}/objetivos`, { cookie: c.ana, corpo: OBJETIVO })).corpo.id
   await api.pedir('POST', `/planos/${plano}/envio`, { cookie: c.ana })

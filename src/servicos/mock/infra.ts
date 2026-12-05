@@ -1,8 +1,9 @@
 import {
-  ErroServico, type FiltroPaginacao, type Pagina, type Perfil, type RegistroAuditoria,
+  ErroServico, type FiltroPaginacao, type MotivoNegativa, type Pagina, type Perfil, type RegistroAuditoria,
   type SessaoUsuario, type UsuarioQualquer,
 } from '@sinctea/compartilhado'
 import { origemDoPerfil } from '@sinctea/compartilhado/dominio/auditoria'
+import { comMarcaDeSupervisao } from '@sinctea/compartilhado/dominio/supervisao'
 import { criarDadosDemonstracao, type BancoDemonstracao } from './dados'
 
 /**
@@ -101,6 +102,8 @@ export function gravarSessao(valor: { usuarioId: string; perfilAtivo: Perfil } |
 export interface SessaoServidor {
   usuario: UsuarioQualquer
   perfilAtivo: Perfil
+  /** A operacao leu o paciente com a supervisao da coordenacao (item 27): a trilha diz "(supervisão)". */
+  supervisao?: { pacienteId: string; concedidaEm: string; ate: string; motivo: string }
 }
 
 export function sessaoServidor(): SessaoServidor | null {
@@ -157,7 +160,8 @@ export function auditar(sessao: SessaoServidor | null, evento: EventoAuditoria):
     origem: origemDoPerfil(perfil),
     // So o servidor conhece o IP de origem; no mock nao existe requisicao.
     ipOrigem: null,
-    detalhe: evento.detalhe,
+    // Item 27: a leitura com a supervisao da coordenacao diz isso, como no servidor.
+    detalhe: sessao?.supervisao && evento.acao !== 'ACESSO_NEGADO' ? comMarcaDeSupervisao(evento.detalhe) : evento.detalhe,
     valorAnterior: evento.valorAnterior ?? null,
   })
   banco.auditoria.push(registro)
@@ -173,9 +177,10 @@ export function negar(
   sessao: SessaoServidor | null,
   evento: Omit<EventoAuditoria, 'acao'>,
   mensagem = 'Você não tem permissão para acessar esta informação.',
+  motivo?: MotivoNegativa,
 ): never {
   auditar(sessao, { ...evento, acao: 'ACESSO_NEGADO' })
-  throw new ErroServico('ACESSO_NEGADO', mensagem)
+  throw new ErroServico('ACESSO_NEGADO', mensagem, {}, motivo)
 }
 
 export function exigirSessao(): SessaoServidor {

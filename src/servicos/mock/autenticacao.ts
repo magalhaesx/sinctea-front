@@ -1,5 +1,6 @@
 import type { ServicoAutenticacao } from '@sinctea/compartilhado'
 import { ErroServico } from '@sinctea/compartilhado'
+import { perfilDeEntrada } from '@sinctea/compartilhado/dominio/perfis'
 import { SENHA_DEMONSTRACAO, USUARIOS_DEMONSTRACAO } from './dados'
 import {
   exigirSessao, gravarSessao, paraSessaoUsuario, relogio, responder, sessaoServidor,
@@ -20,7 +21,8 @@ export const autenticacaoMock: ServicoAutenticacao = {
     if (!usuario || !usuario.ativo || senha !== SENHA_DEMONSTRACAO) {
       throw new ErroServico('NAO_AUTENTICADO', 'E-mail ou senha incorretos.')
     }
-    return abrirSessao(usuario.id, usuario.perfis[0])
+    // Item 27: o perfil de menor alcance da conta, e nao o primeiro gravado.
+    return abrirSessao(usuario.id, perfilDeEntrada(usuario.perfis))
   }),
 
   entrarDemonstracao: (perfil) => responder(() => abrirSessao(USUARIOS_DEMONSTRACAO[perfil], perfil)),

@@ -8,7 +8,7 @@ import { ServicoBanco } from '../banco/servico-banco.js'
 import { paginar } from '../http/paginacao.js'
 import type { SessaoServidor } from '../http/tipos-http.js'
 import { exigirUuid } from '../http/validacao.js'
-import { alcancaClinicamente, exigirPacienteClinico } from './alcance.js'
+import { daEquipe, exigirPacienteClinico, lerPacienteClinico } from './alcance.js'
 import { paraOcorrencia } from './mapeadores.js'
 import type { DoPaciente } from './servico-planos.js'
 
@@ -25,7 +25,8 @@ export interface FiltroOcorrenciaServidor extends FiltroPaginacao {
  * 5), portados de src/servicos/mock/clinica.ts. E o fim do ciclo
  * clinica–escola: o professor relata o que observou, o relato entra como
  * evento preliminar, e a leitura clinica e do profissional habilitado. So a
- * equipe do paciente — e a coordenacao — alcanca o evento (regra 3).
+ * equipe do paciente alcanca o evento (regra 3), e a coordenacao de fora dela,
+ * com a supervisao, so o le (item 27).
  */
 @Injectable()
 export class ServicoOcorrencias {
@@ -33,7 +34,7 @@ export class ServicoOcorrencias {
 
   /** Todos os eventos do paciente, de todas as origens, do mais recente ao mais antigo. */
   async listarPorPaciente(sessao: SessaoServidor, pacienteId: string, filtro: FiltroOcorrenciaServidor): Promise<Pagina<OcorrenciaComportamental>> {
-    const paciente = await exigirPacienteClinico(this.banco, sessao, pacienteId)
+    const paciente = await lerPacienteClinico(this.banco, sessao, pacienteId)
     const linhas = await this.banco.ocorrenciaComportamental.findMany({
       where: {
         pacienteId: paciente.id,
@@ -60,8 +61,9 @@ export class ServicoOcorrencias {
       },
     })
     const itens = linhas
-      // O mesmo alcance da ficha, de alcance.ts: o terapeuta, so a equipe do paciente.
-      .filter((o) => alcancaClinicamente(sessao, o.paciente.equipe.map((e) => e.profissionalId)))
+      // So a equipe do paciente, a coordenacao inclusive (item 27): a lista
+      // atravessa pacientes, e a supervisao vale para um paciente, aberto pela ficha.
+      .filter((o) => daEquipe(sessao, o.paciente.equipe.map((e) => e.profissionalId)))
       .flatMap((o): AvisoOcorrenciaEscolar[] => {
         const escolar = o.ocorrenciaEscolar
         if (!escolar) return []

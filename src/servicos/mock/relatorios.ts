@@ -5,7 +5,7 @@ import { resumoSha256 } from '@sinctea/compartilhado/dominio/hash'
 import {
   montarConteudoRelatorio, SEM_REGISTRO_NO_CONSELHO, validarPedidoRelatorio,
 } from '@sinctea/compartilhado/dominio/relatorio'
-import { exigirPacienteClinico } from './acesso'
+import { exigirPacienteClinico, lerPacienteClinico } from './acesso'
 import { auditar, banco, exigirValido, gerarId, naoEncontrado, paginar, relogio, responder } from './infra'
 
 /**
@@ -39,7 +39,7 @@ function montarConteudo(pacienteId: string, pedido: PedidoRelatorio, emitir: boo
 
 export const relatoriosMock: ServicoRelatorio = {
   previsualizar: (pacienteId, pedido) => responder(() => {
-    exigirPacienteClinico(pacienteId, 'RelatorioEvolucao')
+    lerPacienteClinico(pacienteId, 'RelatorioEvolucao')
     // A previa aceita consideracoes ainda vazias: elas sao exigidas ao emitir.
     return montarConteudo(pacienteId, pedido, false)
   }),
@@ -81,7 +81,7 @@ export const relatoriosMock: ServicoRelatorio = {
   }),
 
   listarPorPaciente: (pacienteId, filtro = {}) => responder(() => {
-    exigirPacienteClinico(pacienteId, 'RelatorioEvolucao')
+    lerPacienteClinico(pacienteId, 'RelatorioEvolucao')
     const itens = banco.relatorios
       .filter((r) => r.pacienteId === pacienteId)
       .sort((a, b) => b.emitidoEm.localeCompare(a.emitidoEm))
@@ -90,7 +90,7 @@ export const relatoriosMock: ServicoRelatorio = {
 
   obter: (relatorioId) => responder(() => {
     const relatorio = banco.relatorios.find((r) => r.id === relatorioId) ?? naoEncontrado('Relatório')
-    const { sessao } = exigirPacienteClinico(relatorio.pacienteId, 'RelatorioEvolucao')
+    const { sessao } = lerPacienteClinico(relatorio.pacienteId, 'RelatorioEvolucao')
     auditar(sessao, {
       acao: 'LEITURA_AUTORIZADA', entidade: 'RelatorioEvolucao', idEntidade: relatorio.id,
       pacienteId: relatorio.pacienteId, detalhe: 'Relatório de evolução emitido.',
