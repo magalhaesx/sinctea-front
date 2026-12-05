@@ -7,7 +7,8 @@ import { envioNaTrilha } from '../email/na-trilha.js'
 import { quandoEmManaus } from '@sinctea/compartilhado/dominio/agenda'
 import { emDataCivil } from '@sinctea/compartilhado/dominio/datas'
 import { jsonCanonico } from '@sinctea/compartilhado/dominio/hash'
-import { Auditar, Perfis } from '../acesso/metadados.js'
+import { detalheDaConcessao, ENTIDADE_SUPERVISAO } from '@sinctea/compartilhado/dominio/supervisao'
+import { Auditar, Perfis, SemDadoDoPaciente } from '../acesso/metadados.js'
 import { lerInstante, lerPaginacao, lerTexto } from '../http/paginacao.js'
 import { textoOuVazio } from '../http/validacao.js'
 import type { RequisicaoHttp } from '../http/tipos-http.js'
@@ -15,6 +16,7 @@ import { ServicoOcorrencias, type FiltroOcorrenciaServidor } from './servico-oco
 import { ServicoPacientes } from './servico-pacientes.js'
 import { ServicoPlanos, type DoPaciente, type Editado } from './servico-planos.js'
 import { ServicoSessoesClinicas, type Inicio } from './servico-sessoes-clinicas.js'
+import { ServicoSupervisao } from './servico-supervisao.js'
 
 /**
  * As rotas da area clinica (docs/07, secao 0, item 3). Toda leitura e escrita
@@ -61,6 +63,7 @@ export class ControladorPacientes {
     private readonly planos: ServicoPlanos,
     private readonly sessoes: ServicoSessoesClinicas,
     private readonly ocorrencias: ServicoOcorrencias,
+    private readonly supervisao: ServicoSupervisao,
   ) {}
 
   @Get()
@@ -148,6 +151,32 @@ export class ControladorPacientes {
     @Body() corpo: Record<string, unknown> | undefined,
   ) {
     return comValorAnterior(req, await this.pacientes.editarResponsavel(sessaoDe(req), id, responsavelId, corpo ?? {}))
+  }
+
+  /**
+   * Item 27: como quem pede alcanca o paciente, antes de a tela abrir. Nao le
+   * dado do paciente; a negativa — a da coordenacao de fora, com o motivo
+   * SUPERVISAO_NECESSARIA — vai para a trilha, como toda negativa.
+   */
+  @Get(':id/alcance')
+  @SemDadoDoPaciente('Paciente')
+  obterAlcance(@Req() req: RequisicaoHttp, @Param('id') id: string) {
+    return this.supervisao.obterAlcance(sessaoDe(req), id)
+  }
+
+  /**
+   * Item 27: o acesso de supervisao. A concessao e a propria linha da trilha,
+   * gravada pelo interceptador com o motivo; o gatilho do banco a torna
+   * imutavel. Vale 8 horas, so para ler.
+   */
+  @Post(':id/supervisao')
+  @Perfis('COORDENADOR')
+  @Auditar({
+    entidade: ENTIDADE_SUPERVISAO, acao: 'CONCESSAO_ACESSO', pacienteId: deParametro, idEntidade: deParametro,
+    detalhe: (_q, r) => detalheDaConcessao((r as { motivo: string }).motivo),
+  })
+  pedirSupervisao(@Req() req: RequisicaoHttp, @Param('id') id: string, @Body() corpo: { motivo?: unknown } | undefined) {
+    return this.supervisao.pedir(sessaoDe(req), id, corpo?.motivo)
   }
 
   @Get(':id/plano')

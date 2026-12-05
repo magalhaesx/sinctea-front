@@ -304,7 +304,30 @@ export interface PacienteDetalhe extends Paciente {
   situacaoPlano: SituacaoPlano
   totalSessoes: number
   ultimaSessaoEm: DataIso | null
+  /**
+   * Os acessos de supervisao da coordenacao nos ultimos 30 dias, do mais
+   * recente para o mais antigo (item 27): quem, quando e por que. So a equipe
+   * do paciente os ve; para quem le com a supervisao, nulo.
+   */
+  acessosDeSupervisao: AcessoDeSupervisao[] | null
 }
+
+/** Um acesso de supervisao, como a equipe o le na ficha (item 27). */
+export interface AcessoDeSupervisao {
+  coordenador: { id: string | null; nome: string }
+  concedidoEm: DataIso
+  ate: DataIso
+  motivo: string
+}
+
+/**
+ * Como quem pede alcanca o paciente agora (item 27): pela equipe, ou pela
+ * supervisao da coordenacao, so leitura, ate `ate`. A coordenacao de fora sem
+ * supervisao ouve ACESSO_NEGADO com o motivo SUPERVISAO_NECESSARIA.
+ */
+export type AlcanceDoPaciente =
+  | { via: 'EQUIPE' }
+  | { via: 'SUPERVISAO'; concedidaEm: DataIso; ate: DataIso; motivo: string }
 
 export interface FiltroPaciente extends FiltroPaginacao {
   busca?: string

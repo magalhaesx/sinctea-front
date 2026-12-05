@@ -1,5 +1,5 @@
 import type {
-  AceiteConvite, AlertaAtencao, ContaAberta, AlunoEscola, AtividadeCasa, AvisoOcorrenciaEscolar, CartaoEscola,
+  AceiteConvite, AlcanceDoPaciente, AlertaAtencao, ContaAberta, AlunoEscola, AtividadeCasa, AvisoOcorrenciaEscolar, CartaoEscola,
   CartaoEstrategia,
   ConsentimentoConcedido, ConsentimentoDetalhe, ContaCriada, ConvitePublico, Desempenho, Escola,
   EvolucaoObjetivo, ExecucaoAtividadeCasa, FiltroAgenda, FiltroAuditoria, FiltroOcorrencia, FiltroPaciente,
@@ -90,6 +90,18 @@ export interface ServicoPaciente {
    * leitura entra na auditoria.
    */
   obterTrilhaAutonomia(pacienteId: string): Promise<TrilhaAutonomia>
+  /**
+   * Como quem pede alcanca o paciente (item 27): pela equipe, ou pela
+   * supervisao vigente. Nao le dado do paciente: a tela pergunta antes de
+   * abrir. A coordenacao de fora, sem supervisao, ouve SUPERVISAO_NECESSARIA.
+   */
+  obterAlcance(pacienteId: string): Promise<AlcanceDoPaciente>
+  /**
+   * O acesso de supervisao da coordenacao ao paciente de fora da equipe (item
+   * 27): o motivo, de 10 a 500 caracteres, vai para a trilha, e a concessao e
+   * a propria linha dela. Vale 8 horas, so para ler.
+   */
+  pedirSupervisao(pacienteId: string, motivo: string): Promise<AlcanceDoPaciente>
 }
 
 export interface ServicoProfissional {

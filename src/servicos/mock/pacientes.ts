@@ -1,8 +1,12 @@
 import type { ServicoEscola, ServicoPaciente, ServicoProfissional } from '@sinctea/compartilhado'
-import { ErroServico, REDES_DE_ENSINO, type Paciente, type PacienteDetalhe, type PacienteResumo, type Responsavel, type SituacaoPlano } from '@sinctea/compartilhado'
+import { ErroServico, REDES_DE_ENSINO, type AcessoDeSupervisao, type AlcanceDoPaciente, type Paciente, type PacienteDetalhe, type PacienteResumo, type Responsavel, type SituacaoPlano } from '@sinctea/compartilhado'
 import { anterioresQueMudaram } from '@sinctea/compartilhado/dominio/auditoria'
 import { partesDaDataCivil } from '@sinctea/compartilhado/dominio/datas'
 import { jsonCanonico } from '@sinctea/compartilhado/dominio/hash'
+import {
+  ENTIDADE_SUPERVISAO, JA_DA_EQUIPE, detalheDaConcessao, erroDoMotivoDaSupervisao, fimDaSupervisao, inicioDaTransparencia,
+  motivoDaConcessao,
+} from '@sinctea/compartilhado/dominio/supervisao'
 import {
   emailValido, erroDoMotivoDaNovaSenha, escolaParecida, idadeEmAnos, normalizarEmail, paraBusca, situacaoConsentimento,
 } from '@sinctea/compartilhado/dominio/regras'
@@ -44,7 +48,7 @@ function resumo(p: Paciente, daMinhaEquipe: boolean): PacienteResumo {
   }
 }
 
-function detalhe(p: Paciente): PacienteDetalhe {
+function detalhe(p: Paciente, acessosDeSupervisao: PacienteDetalhe['acessosDeSupervisao']): PacienteDetalhe {
   const agora = relogio.agora()
   return {
     ...p,
@@ -79,7 +83,22 @@ function detalhe(p: Paciente): PacienteDetalhe {
     situacaoPlano: situacaoPlanoDe(p.id),
     totalSessoes: banco.sessoes.filter((s) => s.pacienteId === p.id && s.situacao === 'ENCERRADA').length,
     ultimaSessaoEm: ultimaSessaoDe(p.id),
+    acessosDeSupervisao,
   }
+}
+
+/** Os acessos de supervisao dos ultimos 30 dias, como no servidor (item 27). */
+function acessosRecentes(pacienteId: string): AcessoDeSupervisao[] {
+  const agora = relogio.agora()
+  const desde = inicioDaTransparencia(agora).toISOString()
+  return banco.auditoria
+    .filter((r) => r.acao === 'CONCESSAO_ACESSO' && r.entidade === ENTIDADE_SUPERVISAO && r.pacienteId === pacienteId &&
+      r.ocorridoEm >= desde && r.ocorridoEm <= agora.toISOString())
+    .sort((a, b) => b.ocorridoEm.localeCompare(a.ocorridoEm))
+    .map((r) => ({
+      coordenador: { id: r.usuarioId, nome: r.usuarioNome ?? 'Coordenação' },
+      concedidoEm: r.ocorridoEm, ate: fimDaSupervisao(r.ocorridoEm).toISOString(), motivo: motivoDaConcessao(r.detalhe),
+    }))
 }
 
 export const pacientesMock: ServicoPaciente = {
@@ -101,7 +120,8 @@ export const pacientesMock: ServicoPaciente = {
   obter: (id) => responder(() => {
     const { sessao, paciente } = lerPacienteClinico(id, 'Paciente')
     auditar(sessao, { acao: 'LEITURA_AUTORIZADA', entidade: 'Paciente', idEntidade: id, pacienteId: id, detalhe: 'Ficha do paciente.' })
-    return detalhe(paciente)
+    // Item 27: a equipe ve os acessos de supervisao; quem le com a supervisao, nao.
+    return detalhe(paciente, sessao.supervisao ? null : acessosRecentes(paciente.id))
   }),
 
   // A equipe do paciente e a coordenacao: a mesma resposta da familia (item 24).
@@ -110,6 +130,28 @@ export const pacientesMock: ServicoPaciente = {
     const trilha = trilhaDoMock(paciente)
     auditar(sessao, { acao: 'LEITURA_AUTORIZADA', entidade: 'TrilhaAutonomia', pacienteId: id, detalhe: detalheDaTrilha(trilha) })
     return trilha
+  }),
+
+  // Item 27, como no servidor: a equipe, a supervisao vigente ou a negativa.
+  obterAlcance: (id) => responder((): AlcanceDoPaciente => {
+    const { sessao } = lerPacienteClinico(id, 'Paciente')
+    const s = sessao.supervisao
+    return s ? { via: 'SUPERVISAO', concedidaEm: s.concedidaEm, ate: s.ate, motivo: s.motivo } : { via: 'EQUIPE' }
+  }),
+
+  // A concessao e a propria linha da trilha, como no servidor.
+  pedirSupervisao: (id, motivo) => responder((): AlcanceDoPaciente => {
+    const sessao = exigirSessao()
+    if (sessao.perfilAtivo !== 'COORDENADOR') negar(sessao, { entidade: ENTIDADE_SUPERVISAO, pacienteId: id, detalhe: 'Acesso de supervisão: só a coordenação pede.' })
+    const paciente = banco.pacientes.find((p) => p.id === id)
+    if (!paciente) throw new ErroServico('NAO_ENCONTRADO', 'Paciente não encontrado.')
+    if (daEquipe(sessao, paciente)) throw new ErroServico('CONFLITO', JA_DA_EQUIPE)
+    const texto = motivo.trim()
+    const erro = erroDoMotivoDaSupervisao(texto)
+    if (erro) throw new ErroServico('VALIDACAO', erro, { motivo: erro })
+    auditar(sessao, { acao: 'CONCESSAO_ACESSO', entidade: ENTIDADE_SUPERVISAO, idEntidade: id, pacienteId: id, detalhe: detalheDaConcessao(texto) })
+    const agora = relogio.agora()
+    return { via: 'SUPERVISAO', concedidaEm: agora.toISOString(), ate: fimDaSupervisao(agora).toISOString(), motivo: texto }
   }),
 
   criar: (dados) => responder(() => {
@@ -134,7 +176,7 @@ export const pacientesMock: ServicoPaciente = {
     }
     banco.pacientes.push(paciente)
     auditar(sessao, { acao: 'CRIACAO', entidade: 'Paciente', idEntidade: paciente.id, pacienteId: paciente.id, detalhe: 'Cadastro de paciente.' })
-    return detalhe(paciente)
+    return detalhe(paciente, [])
   }),
 
   // Lacuna 2, com as mesmas regras do servidor. O link do mock nao abre nada:

@@ -752,6 +752,66 @@
         "description": "Perfis: TERAPEUTA, COORDENADOR. Registra ALTERACAO na entidade Responsavel, com o paciente; a negativa entra como ACESSO_NEGADO."
       }
     },
+    "/api/pacientes/{id}/alcance": {
+      "get": {
+        "operationId": "ControladorPacientes.obterAlcance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso."
+          }
+        },
+        "tags": [
+          "Pacientes"
+        ],
+        "security": [
+          {
+            "sessao": [],
+            "aba": []
+          }
+        ],
+        "description": "Perfis: TERAPEUTA, COORDENADOR. Não toca dado do paciente; só a negativa entra na trilha (entidade Paciente)."
+      }
+    },
+    "/api/pacientes/{id}/supervisao": {
+      "post": {
+        "operationId": "ControladorPacientes.pedirSupervisao",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Sucesso."
+          }
+        },
+        "tags": [
+          "Pacientes"
+        ],
+        "security": [
+          {
+            "sessao": [],
+            "aba": []
+          }
+        ],
+        "description": "Perfis: COORDENADOR. Registra CONCESSAO_ACESSO na entidade Supervisao, com o paciente; a negativa entra como ACESSO_NEGADO."
+      }
+    },
     "/api/pacientes/{id}/plano": {
       "get": {
         "operationId": "ControladorPacientes.obterPlano",

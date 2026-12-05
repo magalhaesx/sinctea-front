@@ -61,6 +61,8 @@ export const servicosApi: Servicos = {
     editarResponsavel: (pacienteId, responsavelId, dados) =>
       r('PUT', `/pacientes/${id(pacienteId)}/responsaveis/${id(responsavelId)}`, dados),
     obterTrilhaAutonomia: (pacienteId) => r('GET', `/pacientes/${id(pacienteId)}/trilha`),
+    obterAlcance: (pacienteId) => r('GET', `/pacientes/${id(pacienteId)}/alcance`),
+    pedirSupervisao: (pacienteId, motivo) => r('POST', `/pacientes/${id(pacienteId)}/supervisao`, { motivo }),
   },
 
   profissionais: {

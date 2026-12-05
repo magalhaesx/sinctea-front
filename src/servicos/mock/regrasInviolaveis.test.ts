@@ -1696,6 +1696,44 @@ describe('item 27: o alcance por profissional vale sobre o mock', () => {
     expect((await erroDe(s.planos.obterPorPaciente(FORA))).motivo).toBe('SUPERVISAO_NECESSARIA')
   })
 
+  it('supervisao: o motivo, a linha da trilha, 8 horas, so leitura, e a equipe ve na ficha', async () => {
+    await entrarComo('TERAPEUTA')
+    expect((await erroDe(s.pacientes.pedirSupervisao(FORA, 'Motivo suficiente para o teste.'))).codigo).toBe('ACESSO_NEGADO')
+    await entrarComo('COORDENADOR')
+    expect((await erroDe(s.pacientes.pedirSupervisao(FORA, 'Curto.'))).campos.motivo).toBeTruthy()
+    expect((await erroDe(s.pacientes.pedirSupervisao('p-001', 'Motivo suficiente para o teste.'))).codigo).toBe('CONFLITO')
+    expect((await erroDe(s.pacientes.obterAlcance(FORA))).motivo).toBe('SUPERVISAO_NECESSARIA')
+
+    const original = relogio.agora
+    const agora = new Date()
+    relogio.agora = () => agora
+    try {
+      const concedida = await chamar(s.pacientes.pedirSupervisao(FORA, '  Pedido da família na reunião.  '))
+      expect(concedida).toMatchObject({ via: 'SUPERVISAO', motivo: 'Pedido da família na reunião.' })
+      expect(await ultimaAuditoria()).toMatchObject({ acao: 'CONCESSAO_ACESSO', entidade: 'Supervisao', pacienteId: FORA, usuarioId: 'u-prof-3' })
+      const ficha = await chamar(s.pacientes.obter(FORA))
+      expect(ficha.acessosDeSupervisao).toBeNull()
+      expect(await ultimaAuditoria()).toMatchObject({ acao: 'LEITURA_AUTORIZADA', detalhe: 'Ficha do paciente. (supervisão)' })
+      expect((await chamar(s.pacientes.obterAlcance(FORA))).via).toBe('SUPERVISAO')
+      expect((await erroDe(s.sessoes.agendar(FORA, { inicioPrevistoEm: new Date(agora.getTime() + 86_400_000).toISOString(), local: 'Sala' }))).message)
+        .toBe('Durante a supervisão, só leitura. Escrever exige estar na equipe do paciente.')
+
+      relogio.agora = () => new Date(agora.getTime() + 8 * 3_600_000 + 1_000)
+      expect((await erroDe(s.pacientes.obter(FORA))).motivo).toBe('SUPERVISAO_NECESSARIA')
+
+      // A equipe do paciente ve o acesso na ficha: aqui, a Ana (u-prof-1), posta na equipe.
+      naEquipe(FORA, 'u-prof-1')
+      await entrarComo('TERAPEUTA')
+      expect((await chamar(s.pacientes.obter(FORA))).acessosDeSupervisao).toEqual([
+        expect.objectContaining({ coordenador: { id: 'u-prof-3', nome: 'Juliana Prado Maciel' }, motivo: 'Pedido da família na reunião.' }),
+      ])
+    } finally {
+      relogio.agora = original
+      const paciente = banco.pacientes.find((p) => p.id === FORA)!
+      paciente.equipeIds = paciente.equipeIds.filter((id) => id !== 'u-prof-1')
+    }
+  })
+
   it('a conta com mais de um perfil entra no de menor alcance: a coordenadora da demonstracao entra como profissional da clinica', async () => {
     const sessao = await chamar(s.autenticacao.entrar('juliana.maciel@clinica.example', SENHA_DEMONSTRACAO))
     expect(sessao.perfilAtivo).toBe('TERAPEUTA')

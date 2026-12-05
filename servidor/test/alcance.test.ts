@@ -107,7 +107,9 @@ function chegaAoPaciente(rota: Rota): boolean {
 }
 
 const CORPO = {
-  pacienteId: '', sessaoAgendadaId: '', objetivoId: '', motivo: 'Motivo escrito para a matriz de alcance.',
+  // O motivo e curto de proposito: o link de nova senha o recusa so depois do
+  // alcance, e o pedido de supervisao da coordenacao o recusa sem conceder.
+  pacienteId: '', sessaoAgendadaId: '', objetivoId: '', motivo: 'Curto.',
   observacao: 'Observação da matriz.', evolucao: 'Evolução da matriz.', resultado: 'ACERTO',
 }
 
@@ -203,6 +205,13 @@ async function percorrer(pessoa: { id: string; cookie: string }, perfil: string)
     })
     const nome = `${rota.verbo} ${rota.caminho}`
     const texto = JSON.stringify(r.corpo ?? '')
+    if (nome === 'POST /pacientes/:id/supervisao' && perfil === 'COORDENADOR') {
+      // A concessao abriria as rotas seguintes: o pedido de supervisao tem
+      // teste proprio (supervisao.test.ts). Aqui so se confere que, sem ela,
+      // nada foi lido antes.
+      if (r.status < 300) achados.push({ rota: nome, status: r.status, problema: 'a matriz nao deveria conceder supervisao' })
+      continue
+    }
     if (perfil === 'COORDENADOR' && DA_COORDENACAO.includes(nome)) {
       if (r.status !== 200) achados.push({ rota: nome, status: r.status, problema: 'a funcao da coordenacao foi recusada' })
       continue

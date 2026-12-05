@@ -19,6 +19,7 @@ import { exigirUuid, exigirValido, textoOuVazio } from '../http/validacao.js'
 import { daEquipe, exigirPacienteClinico, lerPacienteClinico } from './alcance.js'
 import { comoNivel, deDataCivil, paraConsentimento, paraDataCivil, paraResponsavelNaFicha } from './mapeadores.js'
 import type { Editado } from './servico-planos.js'
+import { ServicoSupervisao } from './servico-supervisao.js'
 
 const EMAIL_DE_OUTRA_AREA = 'Este e-mail já é de uma conta da equipe ou da escola.'
 const EMAIL_DE_OUTRA_PESSOA = 'Este e-mail já é de outra pessoa cadastrada.'
@@ -42,6 +43,7 @@ export class ServicoPacientes {
   constructor(
     private readonly banco: ServicoBanco,
     private readonly autenticacao: ServicoAutenticacao,
+    private readonly supervisao: ServicoSupervisao,
   ) {}
 
   /**
@@ -86,7 +88,8 @@ export class ServicoPacientes {
 
   async obter(sessao: SessaoServidor, pacienteId: string): Promise<PacienteDetalhe> {
     const { id } = await lerPacienteClinico(this.banco, sessao, pacienteId)
-    return this.detalhe(id)
+    // Item 27: a equipe ve os acessos de supervisao; quem le com a supervisao, nao.
+    return this.detalhe(id, sessao.supervisao ? null : await this.supervisao.acessosRecentes(id))
   }
 
   async criar(sessao: SessaoServidor, dados: Record<string, unknown>): Promise<PacienteDetalhe> {
@@ -115,7 +118,7 @@ export class ServicoPacientes {
       await tx.equipePaciente.createMany({ data: membros.map((profissionalId) => ({ pacienteId: criado.id, profissionalId })) })
       return criado
     })
-    return this.detalhe(paciente.id)
+    return this.detalhe(paciente.id, [])
   }
 
   /**
@@ -285,7 +288,7 @@ export class ServicoPacientes {
     }
   }
 
-  private async detalhe(pacienteId: string): Promise<PacienteDetalhe> {
+  private async detalhe(pacienteId: string, acessosDeSupervisao: PacienteDetalhe['acessosDeSupervisao']): Promise<PacienteDetalhe> {
     const p = await this.banco.paciente.findUniqueOrThrow({ where: { id: pacienteId }, include: INCLUIR_FICHA })
     const agora = new Date()
     const dataNascimento = paraDataCivil(p.dataNascimento)
@@ -306,6 +309,7 @@ export class ServicoPacientes {
       situacaoPlano: (p.planos[0]?.status ?? 'SEM_PLANO') as SituacaoPlano,
       totalSessoes: p.sessoes.length,
       ultimaSessaoEm: ultimaDe(p.sessoes),
+      acessosDeSupervisao,
     }
   }
 }
