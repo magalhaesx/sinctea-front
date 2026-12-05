@@ -300,6 +300,11 @@ describe('matriz de alcance (item 27)', () => {
   it('a lista da coordenacao traz o paciente marcado fora da equipe; o aviso da escola dele, nao', async () => {
     const lista = await api.pedir('GET', '/pacientes?porPagina=100', { cookie: quem.coord.cookie })
     expect(lista.corpo.itens.find((p: { id: string }) => p.id === alvo.paciente)).toMatchObject({ nome: alvo.nome, daMinhaEquipe: false })
+    // O nome do filtro da tela 13 vem da lista, pelo id, sem abrir a ficha; o profissional de fora nao o acha.
+    const peloId = await api.pedir('GET', `/pacientes?id=${alvo.paciente}`, { cookie: quem.coord.cookie })
+    expect(peloId.corpo.itens.map((p: { nome: string }) => p.nome)).toEqual([alvo.nome])
+    expect((await api.pedir('GET', `/pacientes?id=${alvo.paciente}`, { cookie: quem.fora.cookie })).corpo.total).toBe(0)
+    expect((await api.pedir('GET', '/pacientes?id=nao-e-id', { cookie: quem.coord.cookie })).corpo.total).toBe(0)
     const avisos = await api.pedir('GET', '/ocorrencias/avisos-escola?desde=2000-01-01T00:00:00.000Z', { cookie: quem.coord.cookie })
     expect(avisos.status).toBe(200)
     expect(JSON.stringify(avisos.corpo)).not.toContain(alvo.paciente)

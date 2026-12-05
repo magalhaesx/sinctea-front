@@ -81,6 +81,7 @@ export class ControladorPacientes {
     const nivel = Number(query.nivelSuporte)
     return this.pacientes.listar(sessaoDe(req), {
       ...lerPaginacao(query),
+      id: lerTexto(query.id),
       busca: lerTexto(query.busca),
       profissionalId: lerTexto(query.profissionalId),
       nivelSuporte: [1, 2, 3].includes(nivel) ? (nivel as NivelSuporte) : undefined,

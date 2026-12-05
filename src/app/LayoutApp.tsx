@@ -10,6 +10,7 @@ import { FOCAVEIS, focoPresoNaGaveta, rotuloDoBotaoDoMenu } from './gaveta'
 import { iniciaisDe } from './iniciais'
 import { papelNaTela } from './perfis'
 import { textoDoAvisoDeRedefinicao } from './textoDaRedefinicao'
+import { textoDaFaixa, usarSupervisao } from './contextoSupervisao'
 
 /**
  * Moldura do sistema (/app). O menu, atras do botao ☰, mostra as telas do perfil ATIVO: as tres
@@ -362,6 +363,7 @@ export function Tela({
   caminho: Array<string | ItemDoCaminho>
   children: React.ReactNode
 }) {
+  const supervisao = usarSupervisao()
   const fundo = { cli: 'bg-cli-ink', fam: 'bg-fam-ink', esc: 'bg-esc-ink', neutro: 'bg-tinta2' }[area]
   const corDoLink = { cli: 'text-cli-ink', fam: 'text-fam-ink', esc: 'text-esc-ink', neutro: 'text-tinta' }[area]
   const iniciais = iniciaisDe(sigla === undefined ? nome : sigla)
@@ -399,7 +401,15 @@ export function Tela({
           )
         })}
       </nav>
-      <div className="flex flex-col gap-4 px-5 pb-6 pt-3.5">{children}</div>
+      <div className="flex flex-col gap-4 px-5 pb-6 pt-3.5">
+        {/* Item 27: nas telas clinicas lidas com a supervisao da coordenacao. */}
+        {supervisao && (
+          <p className="rounded-lg border border-linha border-l-4 border-l-at bg-at-sup px-4 py-3 text-sm font-bold text-tinta">
+            {textoDaFaixa(supervisao)}
+          </p>
+        )}
+        {children}
+      </div>
     </div>
   )
 }

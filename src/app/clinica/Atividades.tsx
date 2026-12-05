@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Tela } from '../LayoutApp'
 import { PACIENTES, doPaciente } from './caminho'
+import { usarSupervisao } from '../contextoSupervisao'
 import { Aviso } from '../../ui/Aviso'
 import { Botao } from '../../ui/Botao'
 import { Campo } from '../../ui/Campo'
@@ -196,6 +197,8 @@ function CartaoAtividade({ atividade, objetivo, aoEncerrar }: {
   const [salvando, setSalvando] = useState(false)
 
   const botaoEncerrar = useRef<HTMLButtonElement>(null)
+  // Item 27: com a supervisao, a atividade so se le.
+  const supervisao = usarSupervisao()
   const caixa = useRef<HTMLDivElement>(null)
   const focoPendente = useRef<'caixa' | 'botao' | null>(null)
 
@@ -240,7 +243,7 @@ function CartaoAtividade({ atividade, objetivo, aoEncerrar }: {
           onClick={() => setHistorico((v) => !v)}>
           {historico ? 'Ocultar o histórico' : 'Ver o histórico'}
         </Botao>
-        {!confirmando && (
+        {!confirmando && !supervisao && (
           <Botao variante="secundaria" area="cli" ref={botaoEncerrar}
             onClick={() => { setConfirmando(true); focoPendente.current = 'caixa' }}>
             Encerrar atividade
@@ -285,6 +288,7 @@ function CartaoAtividade({ atividade, objetivo, aoEncerrar }: {
 
 export function Atividades() {
   const { id = '' } = useParams()
+  const supervisao = usarSupervisao()
   const [plano, setPlano] = useState<Estado<PlanoTerapeutico | null>>({ tipo: 'carregando' })
   const [ativas, setAtivas] = useState<Estado<Pagina<AtividadeCasa>>>({ tipo: 'carregando' })
   const [pagina, setPagina] = useState(1)
@@ -489,7 +493,7 @@ export function Atividades() {
           />
         )}
 
-        {plano.tipo === 'pronto' && !vigente && (
+        {plano.tipo === 'pronto' && !vigente && !supervisao && (
           // Atividade solta nao existe: ela se vincula a um objetivo do plano.
           <Cartao>
             <p className="text-tinta2">Para prescrever, o paciente precisa de um plano vigente.</p>
@@ -501,7 +505,7 @@ export function Atividades() {
           </Cartao>
         )}
 
-        {vigente && (
+        {vigente && !supervisao && (
           <div className="grid gap-4 lg:grid-cols-2">
             <Cartao>
               <form onSubmit={(e) => void prescrever(e)} className="flex flex-col gap-4">

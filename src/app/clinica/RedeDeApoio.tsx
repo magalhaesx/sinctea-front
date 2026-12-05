@@ -9,6 +9,7 @@ import { usarSessao } from '../../contexto/Sessao'
 import { MOTIVO_NOVA_SENHA_MAXIMO } from '@sinctea/compartilhado/dominio/regras'
 import { ErroServico, servicos, type FinalidadeAcesso, type LinkPrimeiroAcesso, type PacienteDetalhe } from '../../servicos'
 import { EdicaoDoResponsavel } from './EdicaoDoResponsavel'
+import { usarSupervisao } from '../contextoSupervisao'
 
 /**
  * Rede de apoio da ficha (tela 5), com o cadastro do responsavel (docs/07,
@@ -44,6 +45,8 @@ export function RedeDeApoio({ paciente, aoMudar }: { paciente: PacienteDetalhe; 
   })
   const { perfilAtivo } = usarSessao()
   const coordenacao = perfilAtivo === 'COORDENADOR'
+  // Item 27: lida com a supervisao, a rede de apoio e so leitura.
+  const supervisao = usarSupervisao()
 
   const comErro = (e: unknown) => {
     const erro = e as ErroServico
@@ -154,13 +157,15 @@ export function RedeDeApoio({ paciente, aoMudar }: { paciente: PacienteDetalhe; 
                 {r.primeiroAcessoPendente && (
                   <>
                     <Etiqueta tom="at" simbolo="▲">Ainda não definiu a senha</Etiqueta>
-                    <Botao area="cli" variante="secundaria" disabled={ocupado}
-                      onClick={() => void novoLink(r.responsavelId, r.nome)}>
-                      Gerar novo link
-                    </Botao>
+                    {!supervisao && (
+                      <Botao area="cli" variante="secundaria" disabled={ocupado}
+                        onClick={() => void novoLink(r.responsavelId, r.nome)}>
+                        Gerar novo link
+                      </Botao>
+                    )}
                   </>
                 )}
-                {!r.primeiroAcessoPendente && coordenacao && pedindoNovaSenha !== r.responsavelId && (
+                {!r.primeiroAcessoPendente && coordenacao && !supervisao && pedindoNovaSenha !== r.responsavelId && (
                   <Botao id={`nova-senha-${r.responsavelId}`} area="cli" variante="secundaria" disabled={ocupado}
                     onClick={() => {
                       setPedindoNovaSenha(r.responsavelId); setMotivo(''); setAviso(null); setLink(null); setErros({})
@@ -169,7 +174,7 @@ export function RedeDeApoio({ paciente, aoMudar }: { paciente: PacienteDetalhe; 
                     Gerar link para nova senha
                   </Botao>
                 )}
-                {editando !== r.responsavelId && (
+                {editando !== r.responsavelId && !supervisao && (
                   <Botao area="cli" variante="secundaria" disabled={ocupado}
                     onClick={() => { setEditando(r.responsavelId); setAviso(null); setLink(null); setErros({}) }}>
                     Editar dados
@@ -229,7 +234,7 @@ export function RedeDeApoio({ paciente, aoMudar }: { paciente: PacienteDetalhe; 
         {erros.geral && <Aviso tom="cr" titulo="Não foi possível concluir">{erros.geral}</Aviso>}
       </div>
 
-      {!aberto ? (
+      {supervisao ? null : !aberto ? (
         <p className="mt-3">
           <Botao area="cli" variante="secundaria" onClick={() => { setAberto(true); setAviso(null); setLink(null) }}>
             Cadastrar responsável

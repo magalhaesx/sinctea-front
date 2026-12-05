@@ -43,6 +43,9 @@ import {
 const POR_PAGINA = 10
 
 const PERFIS_DE_EQUIPE: Perfil[] = ['TERAPEUTA', 'COORDENADOR', 'ADMINISTRADOR']
+
+/** Item 27: o que muda para quem recebe a coordenacao, dito ao marcar o perfil. */
+const TEXTO_DA_COORDENACAO = 'A coordenação valida planos, vê os indicadores e a trilha. Para abrir a ficha de paciente fora da própria equipe, precisa escrever o motivo, que fica registrado e a equipe do paciente vê.'
 const TODOS_OS_PERFIS: Perfil[] = [...PERFIS_DE_EQUIPE, 'RESPONSAVEL', 'PROFESSOR']
 
 const VAZIO = { nome: '', email: '', perfis: [] as Perfil[], especialidade: '', registroConselho: '' }
@@ -360,6 +363,9 @@ export function Usuarios() {
                   </label>
                 ))}
               </div>
+              {convite.perfis.includes('COORDENADOR') && (
+                <p className="mt-2 max-w-[65ch] text-sm text-tinta2">{TEXTO_DA_COORDENACAO}</p>
+              )}
             </fieldset>
             {errosConvite.perfis && <p id="perfis-erro" className="text-sm font-bold text-cr">{errosConvite.perfis}</p>}
 
@@ -458,6 +464,9 @@ export function Usuarios() {
                       {NOME_DO_PERFIL[p]}
                     </label>
                   ))}
+                  {perfisEditados.includes('COORDENADOR') && (
+                    <p className="w-full max-w-[65ch] text-sm text-tinta2">{TEXTO_DA_COORDENACAO}</p>
+                  )}
                 </div>
               ) : (
                 // Perfil de familia e de escola decorre do tipo de cadastro:

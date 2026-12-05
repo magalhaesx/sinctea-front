@@ -17,6 +17,7 @@ import { PainelClinica } from './app/clinica/Painel'
 import { Pacientes } from './app/clinica/Pacientes'
 import { NovoPaciente } from './app/clinica/NovoPaciente'
 import { Ficha } from './app/clinica/Ficha'
+import { AlcanceDoPaciente } from './app/clinica/AlcanceDoPaciente'
 import { Plano } from './app/clinica/Plano'
 import { RegistroSessao } from './app/clinica/Sessao'
 import { Evolucao } from './app/clinica/Evolucao'
@@ -137,14 +138,15 @@ export function App() {
         <Route path="clinica" element={protegida(CLINICA, <PainelClinica />)} />
         <Route path="clinica/pacientes" element={protegida(CLINICA, <Pacientes />)} />
         <Route path="clinica/pacientes/novo" element={protegida(CLINICA, <NovoPaciente />)} />
-        <Route path="clinica/pacientes/:id" element={protegida(CLINICA, <Ficha />)} />
-        <Route path="clinica/pacientes/:id/plano" element={protegida(CLINICA, <Plano />)} />
-        <Route path="clinica/pacientes/:id/sessao" element={protegida(CLINICA, <RegistroSessao />)} />
-        <Route path="clinica/pacientes/:id/atividades" element={protegida(CLINICA, <Atividades />)} />
-        <Route path="clinica/pacientes/:id/evolucao" element={protegida(CLINICA, <Evolucao />)} />
-        <Route path="clinica/pacientes/:id/relatorio" element={protegida(CLINICA, <Relatorio />)} />
-        <Route path="clinica/pacientes/:id/relatorio/:relatorioId" element={protegida(CLINICA, <RelatorioEmitido />)} />
-        <Route path="clinica/pacientes/:id/trilha" element={protegida(CLINICA, <TrilhaDeAutonomia area="cli" />)} />
+        {/* Item 27: as telas clinicas do paciente perguntam o alcance antes de abrir. */}
+        <Route path="clinica/pacientes/:id" element={protegida(CLINICA, <AlcanceDoPaciente><Ficha /></AlcanceDoPaciente>)} />
+        <Route path="clinica/pacientes/:id/plano" element={protegida(CLINICA, <AlcanceDoPaciente><Plano /></AlcanceDoPaciente>)} />
+        <Route path="clinica/pacientes/:id/sessao" element={protegida(CLINICA, <AlcanceDoPaciente><RegistroSessao /></AlcanceDoPaciente>)} />
+        <Route path="clinica/pacientes/:id/atividades" element={protegida(CLINICA, <AlcanceDoPaciente><Atividades /></AlcanceDoPaciente>)} />
+        <Route path="clinica/pacientes/:id/evolucao" element={protegida(CLINICA, <AlcanceDoPaciente><Evolucao /></AlcanceDoPaciente>)} />
+        <Route path="clinica/pacientes/:id/relatorio" element={protegida(CLINICA, <AlcanceDoPaciente><Relatorio /></AlcanceDoPaciente>)} />
+        <Route path="clinica/pacientes/:id/relatorio/:relatorioId" element={protegida(CLINICA, <AlcanceDoPaciente><RelatorioEmitido /></AlcanceDoPaciente>)} />
+        <Route path="clinica/pacientes/:id/trilha" element={protegida(CLINICA, <AlcanceDoPaciente><TrilhaDeAutonomia area="cli" /></AlcanceDoPaciente>)} />
 
         <Route path="coordenacao" element={protegida(['COORDENADOR'], <PainelCoordenacao />)} />
         <Route path="coordenacao/planos" element={protegida(['COORDENADOR'], <Planos />)} />

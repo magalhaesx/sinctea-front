@@ -10,6 +10,7 @@ import { usarSessao } from '../contexto/Sessao'
 import { ErroServico, servicos, type DadosProfissionais, type Perfil } from '../servicos'
 import { Tela } from './LayoutApp'
 import { AREA_DO_PERFIL, NOME_DO_PERFIL, PAINEL_DO_PERFIL, papelNaTela } from './perfis'
+import { ORDEM_DE_ENTRADA } from '@sinctea/compartilhado/dominio/perfis'
 
 /**
  * Tela 21 · Perfil e preferências · /app/conta
@@ -166,12 +167,13 @@ export function Conta() {
         <h2 className="text-lg font-bold">Perfil ativo</h2>
         {usuario.perfis.length > 1 ? (
           <>
-            <p className="mt-1 text-sm text-tinta2">
-              Você tem mais de um perfil. O perfil ativo define as telas que aparecem no menu.
+            <p className="mt-1 max-w-[65ch] text-sm text-tinta2">
+              Você tem mais de um perfil. Ao entrar, a conta abre no de menor alcance: o profissional da clínica antes
+              da coordenação. O perfil ativo define as telas que aparecem no menu, e a troca é aqui.
             </p>
             <fieldset className="mt-3 flex flex-col gap-2" disabled={trocando}>
               <legend className="sr-only">Escolha o perfil ativo</legend>
-              {usuario.perfis.map((perfil) => (
+              {[...usuario.perfis].sort((a, b) => ORDEM_DE_ENTRADA.indexOf(a) - ORDEM_DE_ENTRADA.indexOf(b)).map((perfil) => (
                 <label
                   key={perfil}
                   className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-linha bg-sup px-3 py-2"

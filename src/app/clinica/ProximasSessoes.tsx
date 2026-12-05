@@ -12,6 +12,7 @@ import {
   validarAgendamento,
 } from '@sinctea/compartilhado/dominio/agenda'
 import { CancelarAgendamento } from './CancelarAgendamento'
+import { usarSupervisao } from '../contextoSupervisao'
 import { ErroServico, servicos, type ItemAgenda, type Pagina } from '../../servicos'
 
 /**
@@ -47,6 +48,8 @@ export function ProximasSessoes({ pacienteId, primeiroNome, usuarioId }: {
   const [campos, setCampos] = useState(VAZIO)
   const [erros, setErros] = useState<Record<string, string>>({})
   const [enviando, setEnviando] = useState(false)
+  // Item 27: lida com a supervisao, nada se agenda.
+  const supervisao = usarSupervisao()
   const campoData = useRef<HTMLInputElement>(null)
   const botaoAgendar = useRef<HTMLButtonElement>(null)
 
@@ -175,7 +178,7 @@ export function ProximasSessoes({ pacienteId, primeiroNome, usuarioId }: {
         )
       )}
 
-      {!agendando ? (
+      {supervisao ? null : !agendando ? (
         <p className="mt-3">
           <Botao ref={botaoAgendar} area="cli" variante="secundaria" onClick={() => { setAviso(null); setAgendando(true) }}>
             Agendar sessão

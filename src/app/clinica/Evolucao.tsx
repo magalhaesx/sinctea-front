@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { Tela } from '../LayoutApp'
 import { PACIENTES, doPaciente } from './caminho'
+import { usarSupervisao } from '../contextoSupervisao'
 import { Aviso } from '../../ui/Aviso'
 import { Botao } from '../../ui/Botao'
 import { Campo } from '../../ui/Campo'
@@ -68,6 +69,8 @@ function frase(falta: { contexto: Origem; registrosFaltando: number; semanasFalt
 
 export function Evolucao() {
   const { id = '' } = useParams()
+  // Item 27: lida com a supervisao, a evolucao so se le; o dominio nao se confirma.
+  const supervisao = usarSupervisao()
   // ?objetivo= e como o alerta do painel da coordenacao aponta para UM
   // objetivo. Sem isto o link cairia sempre no primeiro do plano.
   const [params] = useSearchParams()
@@ -320,7 +323,7 @@ export function Evolucao() {
                           {dominado ? 'Dominado' : objetivo.status === 'EM_AQUISICAO' ? 'Em aquisição' : 'Não iniciado'}
                         </Etiqueta>
                       </p>
-                      {bloco.botao && (
+                      {bloco.botao && !supervisao && (
                         // Duas etapas: o primeiro clique mostra o que vai acontecer.
                         confirmacaoAberta ? (
                           <div

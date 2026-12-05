@@ -341,6 +341,8 @@ export type AlcanceDoPaciente =
   | { via: 'SUPERVISAO'; concedidaEm: DataIso; ate: DataIso; motivo: string }
 
 export interface FiltroPaciente extends FiltroPaginacao {
+  /** Um paciente so, pelo id: o nome do filtro da tela 13, sem abrir a ficha (item 27). */
+  id?: string
   busca?: string
   profissionalId?: string
   nivelSuporte?: NivelSuporte

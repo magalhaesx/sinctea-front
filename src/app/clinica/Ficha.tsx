@@ -13,6 +13,9 @@ import { RedeDeApoio } from './RedeDeApoio'
 import { ProximasSessoes } from './ProximasSessoes'
 import { PACIENTES } from './caminho'
 import { usarSessao } from '../../contexto/Sessao'
+import { usarSupervisao } from '../contextoSupervisao'
+import { AcessosDeSupervisao } from './AcessosDeSupervisao'
+import { EquipeDoPaciente } from './EquipeDoPaciente'
 import { descricaoNivelSuporte, ehPreliminar } from '@sinctea/compartilhado/dominio/regras'
 import { emData, emDataCivil } from '@sinctea/compartilhado/dominio/datas'
 import {
@@ -84,6 +87,7 @@ function EventosComportamentais({ pacienteId, primeiroNome }: {
   const [lendo, setLendo] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [erroLeitura, setErroLeitura] = useState<string | null>(null)
+  const supervisao = usarSupervisao()
 
   useEffect(() => {
     let ativo = true
@@ -170,10 +174,12 @@ function EventosComportamentais({ pacienteId, primeiroNome }: {
                     {ehPreliminar(o) ? (
                       <>
                         <Etiqueta tom="at" simbolo="▲">Aguardando leitura clínica</Etiqueta>
-                        <Botao area="cli" variante="secundaria" disabled={lendo === o.id}
-                          onClick={() => void registrarLeitura(o)}>
-                          {lendo === o.id ? 'Registrando…' : 'Registrar a leitura clínica'}
-                        </Botao>
+                        {!supervisao && (
+                          <Botao area="cli" variante="secundaria" disabled={lendo === o.id}
+                            onClick={() => void registrarLeitura(o)}>
+                            {lendo === o.id ? 'Registrando…' : 'Registrar a leitura clínica'}
+                          </Botao>
+                        )}
                       </>
                     ) : (
                       <Etiqueta tom="ok" simbolo="✓">
@@ -291,7 +297,8 @@ function HistoricoDeSessoes({ pacienteId, equipe }: {
 
 export function Ficha() {
   const { id = '' } = useParams()
-  const { usuario } = usarSessao()
+  const { usuario, perfilAtivo } = usarSessao()
+  const supervisao = usarSupervisao()
   const [estado, setEstado] = useState<Estado>({ tipo: 'carregando' })
   const [tentativa, setTentativa] = useState(0)
 
@@ -356,6 +363,13 @@ export function Ficha() {
 
             <RedeDeApoio paciente={p} aoMudar={() => setTentativa((t) => t + 1)} />
 
+            {/* Item 27: a coordenacao gere a equipe; os demais a veem. */}
+            {perfilAtivo === 'COORDENADOR' ? (
+              <Cartao>
+                <h2 className="text-lg font-bold">Equipe multiprofissional</h2>
+                <EquipeDoPaciente pacienteId={p.id} nomeDoPaciente={p.nome} aoMudar={() => setTentativa((t) => t + 1)} />
+              </Cartao>
+            ) : (
             <Cartao>
               <h2 className="text-lg font-bold">Equipe multiprofissional</h2>
               <ul className="mt-3 grid gap-2 [&>*]:min-w-0 lg:grid-cols-2 2xl:grid-cols-3">
@@ -372,6 +386,10 @@ export function Ficha() {
                 ))}
               </ul>
             </Cartao>
+            )}
+
+            {/* Item 27: so a equipe ve; quem le com a supervisao recebe nulo. */}
+            {p.acessosDeSupervisao && <AcessosDeSupervisao acessos={p.acessosDeSupervisao} />}
 
             <Cartao>
               <h2 className="text-lg font-bold">Vínculo escolar</h2>
@@ -422,9 +440,11 @@ export function Ficha() {
                 <BotaoLink para={`/app/clinica/pacientes/${p.id}/plano`} area="cli">
                   Abrir o plano terapêutico
                 </BotaoLink>
-                <BotaoLink para={`/app/clinica/pacientes/${p.id}/sessao`} area="cli" variante="secundaria">
-                  Iniciar sessão
-                </BotaoLink>
+                {!supervisao && (
+                  <BotaoLink para={`/app/clinica/pacientes/${p.id}/sessao`} area="cli" variante="secundaria">
+                    Iniciar sessão
+                  </BotaoLink>
+                )}
                 <BotaoLink para={`/app/clinica/pacientes/${p.id}/atividades`} area="cli" variante="secundaria">
                   Atividades para casa
                 </BotaoLink>

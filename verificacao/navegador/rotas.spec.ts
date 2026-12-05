@@ -116,10 +116,23 @@ const PERFIS: Perfil[] = [
     rotas: async (page) => {
       // Item 27: a conta da semente entra como profissional da clinica, o perfil de menor alcance.
       await trocarPerfil(page, 'COORDENADOR')
+      const pacientes = (await api(page, 'GET', '/pacientes?porPagina=50')).corpo.itens as Array<{ id: string; daMinhaEquipe: boolean }>
+      const daEquipe = um(pacientes.filter((p) => p.daMinhaEquipe), 'paciente da equipe da coordenacao').id
+      const [fora, supervisionado] = pacientes.filter((p) => !p.daMinhaEquipe).map((p) => p.id)
+      if (!fora || !supervisionado) throw new Error('A semente nao tem dois pacientes de fora da equipe da coordenacao.')
+      // A supervisao de um deles, com o motivo, para as telas lidas com ela.
+      const concedida = await api(page, 'POST', `/pacientes/${supervisionado}/supervisao`, { motivo: 'Verificação automática de acessibilidade.' })
+      expect(concedida.status, JSON.stringify(concedida.corpo)).toBe(201)
       return [
         ['Tela 11, indicadores', '/app/coordenacao'],
         ['Tela 12, validar planos', '/app/coordenacao/planos'],
         ['Tela 13, auditoria', '/app/coordenacao/auditoria'],
+        ['Tela 4, pacientes da clinica, com a marca e a acao Equipe', '/app/clinica/pacientes'],
+        ['Tela 5, ficha da propria equipe, com a gestao da equipe', `/app/clinica/pacientes/${daEquipe}`],
+        ['Tela 5, fora da equipe: o pedido de supervisao', `/app/clinica/pacientes/${fora}`],
+        ['Tela 5, ficha lida com a supervisao', `/app/clinica/pacientes/${supervisionado}`],
+        ['Tela 6, plano lido com a supervisao', `/app/clinica/pacientes/${supervisionado}/plano`],
+        ['Tela 7, sessao durante a supervisao', `/app/clinica/pacientes/${supervisionado}/sessao`],
         ['Tela 21, perfil e preferencias', '/app/conta'],
         ['Tela 20, ajuda', '/app/ajuda'],
       ]
@@ -170,6 +183,35 @@ const PERFIS: Perfil[] = [
     },
   },
 ]
+
+// Item 27: o dialogo "Equipe" da tela 4, aberto, em cada variante.
+test.describe('acessibilidade · coordenacao · dialogo da equipe (tela 4)', () => {
+  for (const variante of VARIANTES) {
+    test(variante.nome, async ({ browser }, info) => {
+      const contexto = await browser.newContext({ viewport: { width: variante.largura, height: variante.altura } })
+      const page = await contexto.newPage()
+      if (variante.preferencias) await comPreferencias(page, { textoMaior: true, altoContraste: true })
+      try {
+        await entrar(page, CONTAS.coordenacao)
+        await trocarPerfil(page, 'COORDENADOR')
+        await page.goto('/#/app/clinica/pacientes')
+        await esperarCarregar(page)
+        await page.getByRole('button', { name: /^Equipe de / }).first().click()
+        const dialogo = page.getByRole('dialog', { name: /^Equipe de / })
+        await expect(dialogo).toBeVisible()
+        await expect(dialogo.getByRole('status').filter({ hasText: /^Carregando/ })).toHaveCount(0)
+        const violacoes = await verificarAxe(page, info, `dialogo da equipe · ${variante.nome}`)
+        expect(violacoes, JSON.stringify(violacoes, null, 2)).toEqual([])
+        // O Esc fecha, e o foco volta ao botao da linha.
+        await page.keyboard.press('Escape')
+        await expect(dialogo).toHaveCount(0)
+        await expect(page.locator(':focus')).toHaveText(/^Equipe de /)
+      } finally {
+        await contexto.close()
+      }
+    })
+  }
+})
 
 for (const perfil of PERFIS) {
   test.describe(`acessibilidade · ${perfil.nome}`, () => {

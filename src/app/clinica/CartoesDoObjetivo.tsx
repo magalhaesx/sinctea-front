@@ -19,7 +19,7 @@ type Estado =
   | { tipo: 'erro' }
   | { tipo: 'pronto'; cartoes: CartaoEstrategia[] }
 
-export function CartoesDoObjetivo({ objetivoId }: { objetivoId: string }) {
+export function CartoesDoObjetivo({ objetivoId, somenteLeitura = false }: { objetivoId: string; somenteLeitura?: boolean }) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'carregando' })
   const [tentativa, setTentativa] = useState(0)
   /** null: formulario fechado; 'novo': criando; id: editando aquele cartao. */
@@ -117,11 +117,12 @@ export function CartoesDoObjetivo({ objetivoId }: { objetivoId: string }) {
           <p className="texto-corrido text-sm"><b>O que evitar:</b> {c.oQueEvitar.join('; ')}</p>
           <p className="texto-corrido text-sm"><b>Sinal de alerta:</b> {c.sinalAlerta}</p>
           <p className="mt-1 text-sm text-tinta2">Atualizado em {emData(c.atualizadoEm)}.</p>
-          <Botao area="cli" variante="secundaria" className="mt-2" onClick={() => abrir(c)}>Editar cartão</Botao>
+          {/* Item 27: com a supervisao, o cartao so se le. */}
+          {!somenteLeitura && <Botao area="cli" variante="secundaria" className="mt-2" onClick={() => abrir(c)}>Editar cartão</Botao>}
         </div>
       ))}
 
-      {editando === null ? (
+      {somenteLeitura ? null : editando === null ? (
         <p className="mt-2">
           <Botao area="cli" variante="secundaria" onClick={() => abrir()}>Escrever cartão</Botao>
         </p>

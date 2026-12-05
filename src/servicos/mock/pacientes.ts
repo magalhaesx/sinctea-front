@@ -130,6 +130,7 @@ export const pacientesMock: ServicoPaciente = {
     const itens = banco.pacientes
       // A coordenacao ve todos, marcados; o profissional da clinica, so a propria equipe (item 27).
       .filter((p) => p.ativo && (sessao.perfilAtivo === 'COORDENADOR' || daEquipe(sessao, p)))
+      .filter((p) => !filtro.id || p.id === filtro.id)
       .filter((p) => !busca || normalizar(p.nome).includes(busca))
       .filter((p) => !filtro.profissionalId || p.profissionalResponsavelId === filtro.profissionalId)
       .filter((p) => !filtro.nivelSuporte || p.nivelSuporte === filtro.nivelSuporte)

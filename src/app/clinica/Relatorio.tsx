@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Tela } from '../LayoutApp'
 import { PACIENTES, doPaciente } from './caminho'
+import { usarSupervisao } from '../contextoSupervisao'
 import { Aviso } from '../../ui/Aviso'
 import { Botao } from '../../ui/Botao'
 import { Campo } from '../../ui/Campo'
@@ -56,6 +57,7 @@ export function Relatorio() {
 
 function EmitirRelatorio({ id }: { id: string }) {
   const navegar = useNavigate()
+  const supervisao = usarSupervisao()
 
   const [plano, setPlano] = useState<Estado<PlanoTerapeutico>>({ tipo: 'carregando' })
   const [historico, setHistorico] = useState<Estado<Pagina<RelatorioEvolucao>>>({ tipo: 'carregando' })
@@ -310,9 +312,12 @@ function EmitirRelatorio({ id }: { id: string }) {
                 <div className="flex flex-wrap gap-2">
                   {/* Emitir e o que grava; pre-visualizar e o submit para que a
                       tecla Enter num campo mostre o documento, e nao o emita. */}
-                  <Botao area="cli" disabled={ocupado} onClick={() => void emitir()}>
-                    {ocupado ? 'Aguarde…' : 'Emitir relatório'}
-                  </Botao>
+                  {/* Item 27: com a supervisao, so a previa, que e leitura. */}
+                  {!supervisao && (
+                    <Botao area="cli" disabled={ocupado} onClick={() => void emitir()}>
+                      {ocupado ? 'Aguarde…' : 'Emitir relatório'}
+                    </Botao>
+                  )}
                   <Botao area="cli" variante="secundaria" type="submit" disabled={ocupado}>
                     Pré-visualizar
                   </Botao>

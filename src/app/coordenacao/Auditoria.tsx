@@ -23,7 +23,7 @@ import {
   ehIdentificador, servicos, type AcaoAuditoria, type DataCivil, type FiltroAuditoria, type OrigemAuditoria,
   type Pagina, type RegistroDaTrilha,
 } from '../../servicos'
-import { usarNomeDoPaciente } from '../clinica/caminho'
+import { usarNomeNaLista } from '../clinica/caminho'
 import { BuscaDePaciente } from './BuscaDePaciente'
 
 /**
@@ -140,7 +140,9 @@ export function Auditoria() {
   const pacienteId = params.get('paciente') ?? ''
   const entidade = params.get('entidade') ?? ''
   const pagina = Math.max(1, Number(params.get('pagina') ?? 1) || 1)
-  const nomeDoPaciente = usarNomeDoPaciente(pacienteId)
+  // Item 27: o nome vem da lista, que e da coordenacao, e nao da ficha, que
+  // fora da equipe pediria supervisao.
+  const nomeDoPaciente = usarNomeNaLista(pacienteId)
   const temFiltro = Boolean(desde || ate || usuarioId || acao || pacienteId || entidade)
   const soNegadas = acao === 'ACESSO_NEGADO'
 

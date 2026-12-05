@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Tela } from '../LayoutApp'
 import { PACIENTES, doPaciente, usarNomeDoPaciente } from './caminho'
+import { usarSupervisao } from '../contextoSupervisao'
 import { dataIsoParaLocal, diaCivilEm } from '@sinctea/compartilhado/dominio/datas'
 import { diaDoAgendamento, horaEmManaus, quandoEmManaus, recusaDoInicio } from '@sinctea/compartilhado/dominio/agenda'
 import { Aviso } from '../../ui/Aviso'
@@ -83,7 +84,33 @@ function descricaoDaSessao(s: Sessao): string {
   return `Sessão ${s.numero} · ${situacao}${s.inicio ? ` desde ${hora(s.inicio)}` : ''} · ${s.local}`
 }
 
+/**
+ * Item 27: lida com a supervisao da coordenacao, a sessao nao se inicia nem se
+ * registra — escrever exige estar na equipe. A tela diz isso e leva a ficha,
+ * onde o historico de sessoes se le.
+ */
 export function RegistroSessao() {
+  return usarSupervisao() ? <SessaoNaSupervisao /> : <RegistroSessaoDaEquipe />
+}
+
+function SessaoNaSupervisao() {
+  const { id = '' } = useParams()
+  const nomeDoPaciente = usarNomeDoPaciente(id)
+  return (
+    <Tela area="cli" caminho={['Área clínica', PACIENTES, doPaciente(id, nomeDoPaciente), 'Registro de sessão']}>
+      <Titulo>Registro de sessão</Titulo>
+      <Aviso tom="at" titulo="Durante a supervisão, só leitura">
+        A sessão se inicia e se registra pela equipe do paciente. O histórico de sessões, com a evolução de cada
+        uma, está na ficha.
+      </Aviso>
+      <p>
+        <Link to={`/app/clinica/pacientes/${id}`} className="font-bold text-cli-ink underline">Voltar para a ficha</Link>
+      </p>
+    </Tela>
+  )
+}
+
+function RegistroSessaoDaEquipe() {
   const { id = '' } = useParams()
   const [params, setParams] = useSearchParams()
   const sessaoPedida = params.get('sessao')

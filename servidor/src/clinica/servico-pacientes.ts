@@ -57,6 +57,8 @@ export class ServicoPacientes {
     const linhas = await this.banco.paciente.findMany({
       where: {
         ativo: true,
+        // Um id que nao e uuid nao acha ninguem, e nao vai ao banco como uuid.
+        ...(filtro.id ? { id: /^[0-9a-f-]{36}$/i.test(filtro.id) ? filtro.id.toLowerCase() : '00000000-0000-0000-0000-000000000000' } : {}),
         ...(coordenacao ? {} : { equipe: { some: { profissionalId: sessao.usuario.id } } }),
         ...(filtro.profissionalId ? { profissionalResponsavelId: filtro.profissionalId } : {}),
         ...(filtro.nivelSuporte ? { nivelSuporte: filtro.nivelSuporte } : {}),

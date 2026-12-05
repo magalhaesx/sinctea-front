@@ -15,6 +15,7 @@ import { CartoesDoObjetivo } from './CartoesDoObjetivo'
 import { CriarPlano } from './CriarPlano'
 import { EditarDatas, EditarObjetivo } from './EdicaoDoPlano'
 import { PACIENTES, doPaciente, usarNomeDoPaciente } from './caminho'
+import { usarSupervisao } from '../contextoSupervisao'
 import { emDataCivil } from '@sinctea/compartilhado/dominio/datas'
 import {
   ErroServico, servicos, type NovoObjetivo, type Objetivo, type PlanoTerapeutico,
@@ -62,6 +63,8 @@ function porDominio(objetivos: Objetivo[]): [string, Objetivo[]][] {
 export function Plano() {
   const { id = '' } = useParams()
   const nomeDoPaciente = usarNomeDoPaciente(id)
+  // Item 27: lido com a supervisao, o plano e so leitura.
+  const supervisao = usarSupervisao()
   const [estado, setEstado] = useState<Estado>({ tipo: 'carregando' })
   const [tentativa, setTentativa] = useState(0)
 
@@ -182,7 +185,7 @@ export function Plano() {
           <Titulo>Plano Terapêutico Individual</Titulo>
           {semPlano ? (
             <>
-              <CriarPlano pacienteId={id} aoCriar={() => { setAviso('Plano criado em rascunho. Agora, os objetivos.'); recarregar() }} />
+              {!supervisao && <CriarPlano pacienteId={id} aoCriar={() => { setAviso('Plano criado em rascunho. Agora, os objetivos.'); recarregar() }} />}
               <p>
                 <Link to={`/app/clinica/pacientes/${id}`} className="font-bold text-cli-ink underline">
                   Voltar para a ficha
@@ -206,8 +209,8 @@ export function Plano() {
       {estado.tipo === 'pronto' && (() => {
         const plano = estado.plano
         const s = SITUACAO[plano.status]
-        const podeEnviar = plano.status === 'RASCUNHO' || plano.status === 'DEVOLVIDO'
-        const editavel = planoEditavel(plano.status)
+        const podeEnviar = !supervisao && (plano.status === 'RASCUNHO' || plano.status === 'DEVOLVIDO')
+        const editavel = !supervisao && planoEditavel(plano.status)
         return (
           <>
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -305,7 +308,7 @@ export function Plano() {
                               aoCancelar={() => { setEditandoObjetivo(null); devolverFoco(`btn-editar-${o.id}`) }}
                             />
                           )}
-                          <CartoesDoObjetivo objetivoId={o.id} />
+                          <CartoesDoObjetivo objetivoId={o.id} somenteLeitura={supervisao !== null} />
                         </Cartao>
                       </li>
                     )

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Tela } from '../LayoutApp'
 import { comEspecialidade } from '../perfis'
-import { BotaoLink } from '../../ui/Botao'
+import { Botao, BotaoLink } from '../../ui/Botao'
 import { Campo } from '../../ui/Campo'
 import { Etiqueta } from '../../ui/Etiqueta'
 import { Titulo } from '../../ui/Titulo'
@@ -12,6 +12,7 @@ import { EstadoVazio } from '../../ui/EstadoVazio'
 import { Paginacao } from '../../ui/Paginacao'
 import { Tabela, type Coluna } from '../../ui/Tabela'
 import { usarSessao } from '../../contexto/Sessao'
+import { DialogoDaEquipe } from './DialogoDaEquipe'
 import { descricaoNivelSuporte } from '@sinctea/compartilhado/dominio/regras'
 import { emData } from '@sinctea/compartilhado/dominio/datas'
 import {
@@ -48,11 +49,32 @@ type Estado =
   | { tipo: 'erro'; erro: unknown }
   | { tipo: 'pronto'; dados: Pagina<PacienteResumo>; atualizando: boolean }
 
-const colunas: Coluna<PacienteResumo>[] = [
+/**
+ * As colunas da tabela. Para a coordenacao (item 27), o nome leva a marca
+ * "Fora da sua equipe", e cada linha tem a acao "Equipe", que abre a gestao
+ * da equipe sem abrir o prontuario.
+ */
+const colunasDe = (coordenacao: boolean, abrirEquipe: (p: PacienteResumo, botao: HTMLButtonElement) => void): Coluna<PacienteResumo>[] => [
+  ...colunasBase(coordenacao),
+  ...(coordenacao ? [{
+    id: 'equipe', titulo: 'Equipe',
+    celula: (p: PacienteResumo) => (
+      // O botao que abriu recebe o foco de volta quando o dialogo fecha.
+      <Botao area="cli" variante="secundaria" onClick={() => abrirEquipe(p, document.activeElement as HTMLButtonElement)}>
+        Equipe<span className="sr-only"> de {p.nome}</span>
+      </Botao>
+    ),
+  }] : []),
+]
+
+const colunasBase = (coordenacao: boolean): Coluna<PacienteResumo>[] => [
   {
     id: 'nome', titulo: 'Paciente',
     celula: (p) => (
-      <Link to={`/app/clinica/pacientes/${p.id}`} className="text-cli-ink underline">{p.nome}</Link>
+      <span className="flex flex-wrap items-center gap-2">
+        <Link to={`/app/clinica/pacientes/${p.id}`} className="text-cli-ink underline">{p.nome}</Link>
+        {coordenacao && !p.daMinhaEquipe && <Etiqueta simbolo="○">Fora da sua equipe</Etiqueta>}
+      </span>
     ),
   },
   { id: 'idade', titulo: 'Idade', numerica: true, celula: (p) => `${p.idade} anos` },
@@ -79,6 +101,9 @@ const colunas: Coluna<PacienteResumo>[] = [
 
 export function Pacientes() {
   const { perfilAtivo } = usarSessao()
+  const coordenacao = perfilAtivo === 'COORDENADOR'
+  const [daEquipe, setDaEquipe] = useState<{ paciente: PacienteResumo; botao: HTMLButtonElement } | null>(null)
+  const colunas = useMemo(() => colunasDe(coordenacao, (paciente, botao) => setDaEquipe({ paciente, botao })), [coordenacao])
   const [params, setParams] = useSearchParams()
   const [estado, setEstado] = useState<Estado>({ tipo: 'carregando' })
   const [tentativa, setTentativa] = useState(0)
@@ -170,7 +195,9 @@ export function Pacientes() {
 
   return (
     <Tela area="cli" caminho={['Área clínica', 'Pacientes']}>
-      <Titulo sub="Busque, filtre e abra a ficha de quem você acompanha">Pacientes</Titulo>
+      <Titulo sub={coordenacao
+        ? 'Todos os pacientes da clínica. A ficha de quem não é da sua equipe abre como supervisão, com o motivo.'
+        : 'Busque, filtre e abra a ficha de quem você acompanha'}>Pacientes</Titulo>
 
       <section aria-labelledby="h-filtros" className="flex flex-col gap-3">
         <h2 id="h-filtros" className="sr-only">Filtros da lista</h2>
@@ -266,6 +293,13 @@ export function Pacientes() {
             nomeItens={{ singular: 'paciente', plural: 'pacientes' }}
           />
         </>
+      )}
+
+      {daEquipe && (
+        <DialogoDaEquipe
+          paciente={daEquipe.paciente}
+          aoFechar={() => { const { botao } = daEquipe; setDaEquipe(null); botao.focus() }}
+        />
       )}
     </Tela>
   )
