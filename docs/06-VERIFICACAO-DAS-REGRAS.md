@@ -1032,3 +1032,103 @@ teste rodava sobre o pacote anterior — e o filtro do Playwright não achava o 
 da coordenação. Refeitas com trocas que compilam e o filtro certo, as quatro
 derrubaram o teste, e os mesmos testes passam sobre o pacote correto. Cada quebra
 foi desfeita depois de rodar, e o pacote, recompilado.
+
+---
+
+## 9. Alcance por profissional (item 27)
+
+Uma psicóloga que avaliou o sistema apontou como antiético ver os prontuários de
+pacientes de qualquer profissional. Até o item 26, o profissional da clínica já só
+alcançava a própria equipe, mas a coordenação alcançava todos, sem motivo. Desde o
+item 27, a autoridade é da equipe, e não do perfil: a coordenação alcança dado
+clínico só dos pacientes de cuja equipe faz parte. Fora dela, lê com o **acesso de
+supervisão** — o motivo escrito, 8 horas, só leitura —, e a equipe do paciente vê
+quem abriu, quando e por quê.
+
+| O que | Onde | Teste |
+|---|---|---|
+| A equipe decide o alcance, para o profissional da clínica e para a coordenação | `exigirPacienteClinico` e `daEquipe` (`servidor/src/clinica/alcance.ts`); `src/servicos/mock/acesso.ts` | `servidor/test/alcance.test.ts` (a matriz); *item 27: o alcance por profissional vale sobre o mock* |
+| Fora da equipe, a leitura da coordenação responde 403 com o motivo `SUPERVISAO_NECESSARIA`; a escrita exige a equipe | `alcance.ts` (`leitura`) | a matriz, passada da coordenação |
+| Continuam sem motivo: a lista de pacientes (com `daMinhaEquipe`), os indicadores, a fila e a decisão do plano que aguarda validação (tela 12) e a trilha | `listar` (`servico-pacientes.ts`), `obterPorPaciente` e `planoAguardando` (`servico-planos.ts`, opção `validacao`) | *tela 12: a coordenacao de fora le e decide…*; a matriz |
+| A concessão é a própria linha da trilha (`CONCESSAO_ACESSO`, entidade `Supervisao`), imutável pelo gatilho, sem migração; vale 8 horas, só para ler; cada leitura diz "(supervisão)" | `ServicoSupervisao` (`servidor/src/clinica/servico-supervisao.ts`), `supervisaoVigente` (`alcance.ts`), `InterceptadorAuditoria` | `servidor/test/supervisao.test.ts`, com o relógio controlado |
+| A equipe vê na ficha os acessos de supervisão dos últimos 30 dias | `acessosRecentes` (`servico-supervisao.ts`) | *a equipe ve na ficha quem abriu, quando e por que* |
+| A equipe do paciente é gerida pela coordenação: inclui profissional da clínica ativo, nunca a si mesma; o responsável pelo caso não sai; quem sai perde o acesso no pedido seguinte, e os agendamentos dele com o paciente são cancelados junto; `ALTERACAO` com a lista anterior | `ServicoEquipe` (`servidor/src/clinica/servico-equipe.ts`) | `servidor/test/equipe.test.ts` |
+| A conta com mais de um perfil entra no de menor alcance | `perfilDeEntrada` (`compartilhado/src/dominio/perfis.ts`) | *item 27: a conta com mais de um perfil entra no de menor alcance…* |
+
+### 9.1 A matriz de alcance
+
+`servidor/test/alcance.test.ts` lê os controladores registrados no Nest e pede
+**todas as rotas**, menos as 10 de autenticação — 87 hoje, e as que entrarem
+depois: um parâmetro de rota sem dono na matriz faz o teste falhar. O banco é
+semeado só para o arquivo, e o paciente-alvo é o que tem mais coisa dele:
+relatório, atividade, relato da escola, cartão e consentimento.
+
+Três passadas: o profissional da clínica que nunca foi da equipe; o que saiu dela
+com um agendamento de hoje com o paciente; e a coordenação de fora, sem
+supervisão. Em cada uma:
+
+- nenhuma resposta de sucesso traz o id ou o nome do paciente, nem o id de um
+  plano, objetivo, cartão, sessão, relatório, atividade, ocorrência ou
+  consentimento dele;
+- toda recusa (403) deixa uma linha `ACESSO_NEGADO` de quem pediu e, nas rotas da
+  clínica, com o paciente;
+- a rota da clínica que chega ao paciente — pelo endereço, pelo corpo ou por um
+  registro dele — responde 403: o alcance é conferido antes de qualquer outra
+  coisa;
+- para a coordenação, a leitura sai com `SUPERVISAO_NECESSARIA`, e só ficam
+  abertas as rotas da função dela (lista, indicadores, fila de validação, trilha
+  e a gestão da equipe, que não mostra nada clínico).
+
+**O que a matriz achou, rodada antes de qualquer mudança:** quem nunca foi da
+equipe não recebia nada do paciente em nenhuma rota. **Um vazamento:** a agenda
+(`GET /api/agenda`, `listarAgenda` em `servidor/src/clinica/servico-sessoes-clinicas.ts`)
+listava as sessões de quem pede sem olhar a equipe, e quem saiu da equipe com um
+agendamento via o nome do paciente, o id dele e o da sessão. Corrigido: a agenda só
+traz pacientes da equipe de quem pede. O mock tinha o mesmo filtro, corrigido junto.
+
+**Qual perfil ficava ativo ao entrar, antes:** o primeiro perfil gravado na conta
+(`usuario.perfis[0]`). A tela 14 grava os perfis na ordem em que as caixas são
+marcadas; a conta da semente com coordenação, profissional da clínica e
+administração entrava como coordenação.
+
+### 9.2 Limites
+
+- **A corrida entre retirar da equipe e iniciar a sessão não tem teste.** Retirar,
+  incluir e iniciar travam o mesmo paciente, e o início reconfere a equipe dentro
+  da trava; tirar a reconferência não derrubou teste nenhum (quebra abaixo).
+- **Gerar o link para nova senha do responsável é escrita**, e a coordenação o
+  gera só na própria equipe. O responsável tem o "Esqueci minha senha" (item 23).
+- **A sessão em andamento ou pausada de quem sai da equipe fica como está**: só
+  quem conduz a encerra, e ele já não alcança o paciente.
+- **A tela esconde o que escreveria durante a supervisão; quem recusa é o
+  servidor.** As telas não têm teste próprio disso; o servidor, sim.
+
+### 9.3 Quebras do item 27
+
+| Quebra | Testes que falharam |
+|---|---|
+| A agenda sem o filtro da equipe (o vazamento que a matriz achou) | 1: *quem saiu da equipe, com agendamento de hoje com o paciente* |
+| A coordenação alcança todos, como antes | 7: a passada da coordenação na matriz, a tela 12 e cinco da supervisão |
+| A leitura de fora sem o motivo `SUPERVISAO_NECESSARIA` | 4 |
+| A supervisão deixa escrever | 1: *escrever durante a supervisao* |
+| A supervisão sem prazo | 2: o relógio controlado, no servidor e no mock |
+| A leitura com a supervisão sem "(supervisão)" na trilha | 1 |
+| A ficha mostra os acessos de supervisão a quem lê com ela | 1 |
+| A supervisão sem conferir o motivo | 4: os motivos inválidos passam e, por arrasto, as concessões seguintes contam errado |
+| O profissional da clínica pede supervisão (sem a marca da rota e sem a conferência do serviço) | 3 |
+| A tela 12 sem a exceção da validação | 1 |
+| A coordenação se inclui na equipe | 3: a recusa e, por arrasto, as duas seguintes, com a lista anterior errada |
+| O responsável pelo caso sai da equipe | 2 |
+| Retirar da equipe sem cancelar os agendamentos | 1 |
+| A equipe gerida por qualquer perfil da clínica | 1 |
+| A equipe alterada sem a lista anterior na trilha | 2 |
+| O início da sessão sem reconferir a equipe na trava | **0**: a corrida não tem teste (9.2) |
+| A conta entra no primeiro perfil gravado, como antes | 3: no domínio, na API e no mock |
+| Os avisos da escola sem a equipe para a coordenação | 2 |
+| A lista sem a marca da equipe | 1 |
+| Mock: a coordenação alcança todos, como antes | 3 |
+| Mock: a equipe sem conferir a coordenação | 1 |
+| axe: o campo "Motivo do acesso de supervisão" sem rótulo | 1: a varredura da coordenação, *Form elements must have labels* |
+
+Cada quebra foi desfeita depois de rodar; a do navegador, com o pacote
+recompilado.

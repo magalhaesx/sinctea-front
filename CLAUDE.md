@@ -208,13 +208,13 @@ Atualizado em 29/11/2026, na versão v1.0.0, lendo o código — não a memória
   simulada que aplica controle de acesso e auditoria; o cliente da API, que
   não aplica regra nenhuma. A versão publicada usa só a API, e o mock fica
   fora do pacote; no desenvolvimento, `VITE_API_URL` escolhe entre as duas
-- **809 testes em 71 arquivos, nos três pacotes e na verificação que os
+- **841 testes em 75 arquivos, nos três pacotes e na verificação que os
   atravessa** (`verificacao/`), rodados por um único `npm test` na raiz, sem
   passo manual. O principal ainda é
   `src/servicos/mock/regrasInviolaveis.test.ts`, que verifica as regras
-  invioláveis na camada de dados, e não na tela. Os 403 do servidor rodam contra
-  um PostgreSQL 17 de verdade. No navegador, mais 29, com o Playwright: 24 do axe
-  e 5 de teclado (item 25)
+  invioláveis na camada de dados, e não na tela. Os 426 do servidor rodam contra
+  um PostgreSQL 17 de verdade. No navegador, mais 33, com o Playwright: 28 do axe
+  e 5 de teclado (itens 25 e 27)
 - **As seis regras verificadas** em `docs/06`: para cada teste citado, a regra foi
   quebrada de propósito para confirmar que ele falha, e as quebras que não
   derrubaram teste nenhum estão registradas
@@ -748,6 +748,44 @@ em produção (o antigo passo B5) foi cancelada. No código, hoje:
   cada toque no servidor uma vez, na ordem, e a fila vazia
   (`verificacao/offline/`). Os testes que atravessam os pacotes moram em
   `verificacao/`, fora deles: o teste de arquitetura proíbe um importar o outro
+- **Item 27 — alcance por profissional** (a avaliação de uma psicóloga: ver o
+  prontuário de paciente de qualquer profissional é antiético). A última
+  funcionalidade antes do congelamento. A autoridade é da equipe, e não do
+  perfil: a coordenação alcança dado clínico só dos pacientes de cuja equipe faz
+  parte, como o profissional da clínica (`servidor/src/clinica/alcance.ts`).
+  **A matriz de alcance** (`servidor/test/alcance.test.ts`) pede todas as rotas
+  dos controladores — 87, sem as 10 de autenticação, e as que entrarem — com
+  quem está fora da equipe: nenhuma resposta traz nada do paciente, e toda
+  recusa fica na trilha. Ela achou um vazamento: a agenda listava as sessões de
+  quem pede sem olhar a equipe, e quem saiu dela com um agendamento via o
+  paciente; corrigido. Continuam sem motivo, porque são a função da coordenação
+  e não abrem prontuário: a lista da tela 4 (com `daMinhaEquipe` e a marca
+  *"Fora da sua equipe"*), os números e alertas da tela 11, ler e decidir só o
+  plano em `AGUARDANDO_VALIDACAO` (tela 12) e a trilha (tela 13). Fora da
+  equipe, a leitura responde 403 com o motivo `SUPERVISAO_NECESSARIA`, e a tela
+  pede o *"Motivo do acesso de supervisão"*, de 10 a 500 caracteres
+  (`src/app/clinica/AlcanceDoPaciente.tsx`). **A concessão é a própria linha da
+  trilha** (`POST /api/pacientes/:id/supervisao`, só da coordenação:
+  `CONCESSAO_ACESSO`, entidade `Supervisao`, com o paciente, quem pediu e o
+  motivo no detalhe), imutável pelo gatilho, sem migração; vale 8 horas, só
+  para ler, e cada leitura diz "(supervisão)" na trilha. As telas clínicas
+  trazem a faixa *"Acesso de supervisão até {hora}: {motivo}"* e escondem o que
+  escreveriam; o servidor recusa de todo jeito. Na ficha, a equipe vê
+  *"Acessos de supervisão nos últimos 30 dias"*. **A equipe do paciente** é
+  gerida pela coordenação (`GET`, `POST` e `DELETE /api/pacientes/:id/equipe`;
+  a ação "Equipe" da tela 4, num diálogo, e o bloco da tela 5), sem supervisão e
+  sem nada clínico: inclui profissional da clínica ativo, nunca a si mesma; o
+  responsável pelo caso nunca sai; quem sai perde o acesso no pedido seguinte, e
+  os agendamentos dele com o paciente são cancelados junto; `ALTERACAO` com a
+  lista anterior, na entidade `EquipePaciente`. **A conta com mais de um
+  perfil entra no de menor alcance** (`perfilDeEntrada`, em
+  `compartilhado/src/dominio/perfis.ts`); antes, entrava o primeiro perfil
+  gravado. A tela 14 explica a coordenação ao marcá-la; a 21 diz que a troca é
+  lá. O nome do paciente no filtro da tela 13 vem da lista, pelo id, e não da
+  ficha. Onde os itens anteriores dizem "a equipe do paciente e a coordenação",
+  vale desde o item 27: a coordenação da equipe, ou a de fora com a supervisão,
+  só para ler. Nenhuma das 22 classes mudou. Testes em `servidor/test/alcance.test.ts`,
+  `supervisao.test.ts` e `equipe.test.ts`, quebras no `docs/06`, seção 9
 - `npm run criar-administrador -w @sinctea/servidor -- .env.producao --nome
   "Nome Completo" --email voce@exemplo.com` cria o primeiro administrador:
   nome e e-mail vêm da linha de comando, e só a senha é pedida, escondida e duas
