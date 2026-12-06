@@ -1,7 +1,7 @@
 # 03 · Telas do sistema
 
-Revisão de 25/10/2026, atualizada em 29/11. A especificação de setembro dizia o
-que construir; esta diz o que existe, conferido no código até o item 25. Os
+Revisão de 25/10/2026, atualizada em 06/12. A especificação de setembro dizia o
+que construir; esta diz o que existe, conferido no código até o item 27. Os
 textos entre aspas são os que a pessoa lê na tela.
 
 **Situação de cada tela:**
@@ -28,7 +28,7 @@ Nenhuma tela diz "terapeuta". Quem atende aparece pela especialidade:
 | Perfil, como aparece | No ar | Só no desenvolvimento |
 |---|---|---|
 | Profissional da clínica | 3, 4, 24, 5, 6, 7, 8, 9, 10, 26 | — |
-| Coordenador clínico | as da clínica, 11, 12 e 13 | — |
+| Coordenador clínico | as da clínica, só dos pacientes da própria equipe (fora dela, com supervisão), 11, 12 e 13 | — |
 | Administrador | 14, 25 | — |
 | Responsável | 15, 16, 17, 26 | — |
 | Professor / AEE | 22, 18, 19 | — |
@@ -55,6 +55,12 @@ Vale para todas as telas de `/app`.
 
 O papel é a especialidade, para o profissional da clínica que a cadastrou. Para
 os demais, é o nome do perfil.
+
+**Acesso de supervisão** (item 27). Quando a coordenação abre um paciente de fora
+da própria equipe, com o motivo escrito (tela 5), toda tela clínica daquele
+paciente mostra a faixa *"Acesso de supervisão até {hora}: {motivo}"*, com a hora
+de Manaus, e *"Durante a supervisão, só leitura. Escrever exige estar na equipe
+do paciente."*
 
 **Menu.** Fica atrás do botão ☰, em qualquer largura (item 12). Mostra só as
 telas do perfil **ativo**. Esconder item de menu não é segurança: quem autoriza
@@ -338,7 +344,8 @@ campos, e nas telas 1 e 2.
 **Regras:**
 
 - a agenda é de quem atende: cada pessoa vê só as próprias sessões, inclusive
-  a coordenação. O dia é o de Manaus;
+  a coordenação, e só de pacientes da própria equipe (item 27: quem saía da
+  equipe com um agendamento via o nome do paciente). O dia é o de Manaus;
 - "Não iniciada" é a agendada de dia passado que não começou. Só se inicia uma
   sessão no dia do agendamento;
 - a tela pede o dia inteiro numa chamada, até 100 sessões, e pagina sozinha.
@@ -373,10 +380,25 @@ dias."*, e não uma lista em branco.
 
 **Regras:**
 
-- o profissional vê só os pacientes de cuja equipe faz parte, e o coordenador
-  vê todos;
+- **a equipe decide o alcance** (item 27): o profissional vê só os pacientes de
+  cuja equipe faz parte. A coordenação vê a lista de todos, para a gestão, com a
+  etiqueta "Fora da sua equipe" nos que não são dela, e *"Todos os pacientes da
+  clínica. A ficha de quem não é da sua equipe abre como supervisão, com o
+  motivo."*;
 - o rótulo acima da tabela mostra essa diferença: "Você acompanha N pacientes"
   ou "N pacientes na clínica".
+
+**Equipe do paciente** (item 27). Para a coordenação, cada linha tem a ação
+"Equipe", que abre o diálogo "Equipe de {nome}":
+
+- só nomes e especialidades, nada clínico, e por isso não pede supervisão;
+- "Incluir profissional": os profissionais da clínica ativos, de fora da equipe.
+  A coordenação não inclui a si mesma — o caminho dela para um paciente de fora é
+  a supervisão, com motivo;
+- "Retirar da equipe": nunca o responsável pelo caso. Quem sai perde o acesso no
+  pedido seguinte, e os agendamentos dele com o paciente são cancelados junto;
+- a mudança entra na trilha como alteração, com a lista anterior;
+- Esc fecha e devolve o foco ao botão da linha.
 
 **Estados vazios:**
 
@@ -512,6 +534,22 @@ cadastrou. O plano vem depois, na tela 6.
 
 **Sem alcance:** *"Esta ficha não é do seu alcance"*, sem botão de tentar de
 novo. A negativa entra na trilha (regra 6).
+
+**Coordenação de fora da equipe** (item 27). A ficha não abre direto: *"Este
+paciente não é da sua equipe."*, com *"Para abrir a ficha como supervisão,
+escreva o motivo. Ele fica na trilha de auditoria, e a equipe do paciente o vê.
+O acesso vale 8 horas, só para ler."*, o campo "Motivo do acesso de supervisão"
+(de 10 a 500 caracteres) e os botões "Abrir como supervisão" e "Voltar".
+
+- A concessão é a própria linha da trilha (`CONCESSAO_ACESSO`, entidade
+  `Supervisao`), que o gatilho torna imutável: não há como apagar o rastro.
+- Por 8 horas, a coordenação lê tudo do paciente, e cada leitura entra na trilha
+  com "(supervisão)". **Não escreve nada**: a rede de apoio fica sem os botões,
+  inclusive o link para nova senha. Escrever exige estar na equipe.
+- **A equipe vê:** a ficha mostra a quem é da equipe o bloco "Acessos de
+  supervisão nos últimos 30 dias", com quem abriu, quando e o motivo. Sem
+  nenhum: *"Ninguém da coordenação abriu esta ficha como supervisão nos últimos
+  30 dias."*
 
 ## 6 · Plano Terapêutico Individual · no ar
 `/app/clinica/pacientes/:id/plano` · Profissional da clínica, Coordenador clínico · UC02, UC03
@@ -984,6 +1022,9 @@ iniciada, os alertas também ficam escondidos.
 
 **Regras:**
 
+- validar é a função da coordenação: ela lê e decide **só o plano que está
+  aguardando validação**, mesmo de paciente de fora da equipe, sem supervisão
+  (item 27). O resto da ficha continua pedindo o motivo;
 - devolver exige observação. Sem ela: *"Escreva o que precisa mudar. Devolução
   sem justificativa não ensina nada a quem recebeu."*;
 - **quem escreveu o plano não o valida**: *"A validação precisa de outra pessoa
@@ -1085,6 +1126,10 @@ ao servidor.
 - só perfis de equipe: Profissional da clínica, Coordenador clínico e
   Administrador;
 - a especialidade é obrigatória para o profissional da clínica;
+- ao marcar "Coordenador clínico" (item 27): *"A coordenação valida planos, vê
+  os indicadores e a trilha. Para abrir a ficha de paciente fora da própria
+  equipe, precisa escrever o motivo, que fica registrado e a equipe do paciente
+  vê."*;
 - o registro no conselho é opcional aqui, sem dica (item 21). Quem o completa
   é o próprio dono, na tela 21;
 - a partir de 1024px, nome, e-mail, especialidade e registro ficam numa linha
@@ -1452,7 +1497,11 @@ As perguntas frequentes por perfil ainda não existem.
    conselho. Quem preenche é o próprio dono, nunca a administração. Sem o
    registro, o relatório não é emitido.
 3. **Perfil ativo:** com mais de um perfil, a troca. Ela vale só para a aba,
-   que é a vaga dessa conta.
+   que é a vaga dessa conta. **Ao entrar, a conta abre no perfil de menor
+   alcance** (item 27): o profissional da clínica antes da coordenação. Antes,
+   abria no primeiro perfil gravado, na ordem em que as caixas da tela 14 foram
+   marcadas. A tela diz isso: *"Você tem mais de um perfil. Ao entrar, a conta
+   abre no de menor alcance…"*
 4. **Preferências de leitura:** texto maior, alto contraste e reduzir animação.
    Ficam neste aparelho e valem inclusive na entrada.
 5. **"Sair da conta":** encerra a sessão desta aba. As outras abas continuam
@@ -1472,6 +1521,9 @@ As seis divergências achadas na revisão de 25/10 foram corrigidas no item 10
 - o aviso dos toques recusados fica só na aba: fechá-la antes do "Entendi"
   perde o aviso (item 22);
 - o ícone do app é provisório: o projeto não tem logotipo (item 22);
+- a corrida entre retirar um profissional da equipe e ele iniciar a sessão no
+  mesmo instante não tem teste: o início reconfere a equipe dentro da trava, mas
+  nenhum teste a força (item 27, `docs/06`, 9.2);
 - motivo do cancelamento e a coordenação agendar para outro profissional
   (item 19b);
 - revisar um plano vigente. A família e a escola leem só o plano vigente,
