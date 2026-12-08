@@ -1153,3 +1153,21 @@ mesma largura, e sem rolagem horizontal; e o mesmo na gaveta do menu.
 | A barra antiga, numa linha só que quebra onde cabe | 5: os quatro da entrada e o da gaveta |
 
 A quebra foi desfeita, e o pacote, recompilado.
+
+### 10.1 Tela 14 sem os textos de apoio (07/12/2026, decisão do Lucas)
+
+Saíram o subtítulo (*"Quem tem conta, com que perfil e desde quando…"*), a frase
+*"Esta tela cadastra apenas a equipe da clínica…"*, o texto que aparecia ao marcar
+"Coordenador clínico" (item 27), no cadastro e na edição, e a dica da
+especialidade. A dica desalinhava a especialidade dos outros três campos; sem
+ela, os quatro ficam na mesma linha a partir de 1024 px. O rótulo continua
+dizendo se a especialidade é obrigatória, e o servidor continua recusando o
+perfil de fora da equipe com a mesma frase.
+
+`verificacao/navegador/leiaute.spec.ts` confere, em 1280 px e com o profissional
+da clínica marcado, os quatro campos na mesma linha e os quatro textos fora da
+tela.
+
+| Quebra | Testes que falharam |
+|---|---|
+| A tela 14 de antes, com os textos | 1: *os quatro na mesma linha: 321, 321, 387, 321* — a especialidade 66 px abaixo |

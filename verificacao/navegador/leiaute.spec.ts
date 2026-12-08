@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { CONTAS, comPreferencias, entrar, esperarCarregar } from './apoio'
+import { CONTAS, comPreferencias, entrar, esperarCarregar, trocarPerfil } from './apoio'
 
 /**
  * As preferencias de leitura no celular (correcao de 07/12/2026). Na linha
@@ -56,6 +56,39 @@ test('preferencias no celular, na gaveta do menu · 375 px', async ({ browser })
     expect(m.quantos).toBe(3)
     expect(new Set(m.topos).size).toBe(1)
     expect(Math.max(...m.larguras) - Math.min(...m.larguras)).toBeLessThanOrEqual(1)
+  } finally {
+    await contexto.close()
+  }
+})
+
+/**
+ * Tela 14 (correcao de 07/12/2026, por decisao do Lucas): sem os textos de
+ * apoio — o subtitulo, quem a tela cadastra, o texto da coordenacao e a dica
+ * da especialidade. A dica desalinhava a especialidade dos outros tres campos;
+ * sem ela, os quatro ficam na mesma linha, tambem com o profissional da clinica
+ * marcado, quando ela aparecia.
+ */
+test('tela 14: os quatro campos da conta na mesma linha, sem os textos de apoio · 1280 px', async ({ browser }) => {
+  const contexto = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  const page = await contexto.newPage()
+  try {
+    await entrar(page, CONTAS.coordenacao)
+    await trocarPerfil(page, 'ADMINISTRADOR')
+    await page.goto('/#/app/admin/usuarios')
+    await esperarCarregar(page)
+    for (const perfil of ['Profissional da clínica', 'Coordenador clínico']) {
+      await page.getByRole('checkbox', { name: perfil }).first().check()
+    }
+    const topos = await page.evaluate(() => ['nome', 'email', 'especialidade', 'registro']
+      .map((id) => Math.round(document.getElementById(id)!.getBoundingClientRect().top)))
+    expect(new Set(topos).size, `os quatro na mesma linha: ${topos.join(', ')}`).toBe(1)
+    const texto = await page.locator('main').innerText()
+    for (const removido of [
+      'Quem tem conta, com que perfil e desde quando',
+      'Esta tela cadastra apenas a equipe da clínica',
+      'A coordenação valida planos',
+      'Obrigatória para o profissional da clínica',
+    ]) expect(texto, removido).not.toContain(removido)
   } finally {
     await contexto.close()
   }

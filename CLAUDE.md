@@ -213,9 +213,9 @@ Atualizado em 29/11/2026, na versão v1.0.0, lendo o código — não a memória
   passo manual. O principal ainda é
   `src/servicos/mock/regrasInviolaveis.test.ts`, que verifica as regras
   invioláveis na camada de dados, e não na tela. Os 426 do servidor rodam contra
-  um PostgreSQL 17 de verdade. No navegador, mais 38, com o Playwright: 28 do axe,
-  5 de teclado (itens 25 e 27) e 5 das preferências no celular (correção de
-  07/12/2026, `docs/06`, seção 10)
+  um PostgreSQL 17 de verdade. No navegador, mais 39, com o Playwright: 28 do axe,
+  5 de teclado (itens 25 e 27) e 6 de leiaute — as preferências no celular e a
+  tela 14 sem os textos de apoio (correções de 07/12/2026, `docs/06`, seção 10)
 - **As seis regras verificadas** em `docs/06`: para cada teste citado, a regra foi
   quebrada de propósito para confirmar que ele falha, e as quebras que não
   derrubaram teste nenhum estão registradas
@@ -781,8 +781,9 @@ em produção (o antigo passo B5) foi cancelada. No código, hoje:
   lista anterior, na entidade `EquipePaciente`. **A conta com mais de um
   perfil entra no de menor alcance** (`perfilDeEntrada`, em
   `compartilhado/src/dominio/perfis.ts`); antes, entrava o primeiro perfil
-  gravado. A tela 14 explica a coordenação ao marcá-la; a 21 diz que a troca é
-  lá. O nome do paciente no filtro da tela 13 vem da lista, pelo id, e não da
+  gravado. A tela 21 diz que a troca é lá. O texto da tela 14 ao marcar a
+  coordenação saiu em 07/12/2026, com os outros textos de apoio dela, por
+  decisão do Lucas. O nome do paciente no filtro da tela 13 vem da lista, pelo id, e não da
   ficha. Onde os itens anteriores dizem "a equipe do paciente e a coordenação",
   vale desde o item 27: a coordenação da equipe, ou a de fora com a supervisão,
   só para ler. Nenhuma das 22 classes mudou. Testes em `servidor/test/alcance.test.ts`,

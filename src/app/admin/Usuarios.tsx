@@ -43,9 +43,6 @@ import {
 const POR_PAGINA = 10
 
 const PERFIS_DE_EQUIPE: Perfil[] = ['TERAPEUTA', 'COORDENADOR', 'ADMINISTRADOR']
-
-/** Item 27: o que muda para quem recebe a coordenacao, dito ao marcar o perfil. */
-const TEXTO_DA_COORDENACAO = 'A coordenação valida planos, vê os indicadores e a trilha. Para abrir a ficha de paciente fora da própria equipe, precisa escrever o motivo, que fica registrado e a equipe do paciente vê.'
 const TODOS_OS_PERFIS: Perfil[] = [...PERFIS_DE_EQUIPE, 'RESPONSAVEL', 'PROFESSOR']
 
 const VAZIO = { nome: '', email: '', perfis: [] as Perfil[], especialidade: '', registroConselho: '' }
@@ -288,7 +285,7 @@ export function Usuarios() {
 
   return (
     <Tela area="cli" caminho={['Administração', 'Usuários e perfis']}>
-      <Titulo sub="Quem tem conta, com que perfil e desde quando — a conta se desativa, nunca se exclui">
+      <Titulo>
         Usuários e perfis
       </Titulo>
 
@@ -319,9 +316,10 @@ export function Usuarios() {
                 Sem o registro preenchido, essa pessoa nao emite relatorio. */}
               {/* Item 7: obrigatoria para o profissional da clinica, que a tela
                   mostra pelo nome e pela especialidade. */}
+              {/* Sem dica (07/12/2026): o rotulo diz se e obrigatoria, e a dica
+                  desalinhava este campo dos outros tres. */}
               <Campo id="especialidade"
-                rotulo={convite.perfis.includes('TERAPEUTA') ? 'Especialidade' : 'Especialidade (opcional)'}
-                dica={convite.perfis.includes('TERAPEUTA') ? 'Obrigatória para o profissional da clínica: Psicologia, Fonoaudiologia, Terapia Ocupacional.' : undefined}>
+                rotulo={convite.perfis.includes('TERAPEUTA') ? 'Especialidade' : 'Especialidade (opcional)'}>
                 <input id="especialidade" className={campo} value={convite.especialidade}
                   onChange={(e) => setConvite((c) => ({ ...c, especialidade: e.target.value }))}
                   aria-invalid={errosConvite.especialidade ? true : undefined}
@@ -342,11 +340,9 @@ export function Usuarios() {
               aria-describedby={errosConvite.perfis ? 'perfis-erro' : undefined}>
               <legend className="text-sm font-bold">Perfis</legend>
               {/* Responsavel e professor nao aparecem: o responsavel nasce do
-                  vinculo com o paciente, e o professor, do convite da familia. */}
-              <p className="mt-1 max-w-[65ch] text-sm text-tinta2">
-                Esta tela cadastra apenas a equipe da clínica. O responsável nasce do vínculo com o
-                paciente, e o professor, do convite da família.
-              </p>
+                  vinculo com o paciente, e o professor, do convite da familia.
+                  O texto que dizia isso saiu em 07/12/2026, por decisao do Lucas;
+                  o servidor ainda o diz, se alguem tentar. */}
               <div className="mt-2 flex flex-wrap gap-2">
                 {PERFIS_DE_EQUIPE.map((p) => (
                   <label key={p} className="flex min-h-11 items-center gap-2.5 rounded-lg border border-linha bg-sup px-3 py-2.5 text-[15px]">
@@ -363,9 +359,6 @@ export function Usuarios() {
                   </label>
                 ))}
               </div>
-              {convite.perfis.includes('COORDENADOR') && (
-                <p className="mt-2 max-w-[65ch] text-sm text-tinta2">{TEXTO_DA_COORDENACAO}</p>
-              )}
             </fieldset>
             {errosConvite.perfis && <p id="perfis-erro" className="text-sm font-bold text-cr">{errosConvite.perfis}</p>}
 
@@ -464,9 +457,6 @@ export function Usuarios() {
                       {NOME_DO_PERFIL[p]}
                     </label>
                   ))}
-                  {perfisEditados.includes('COORDENADOR') && (
-                    <p className="w-full max-w-[65ch] text-sm text-tinta2">{TEXTO_DA_COORDENACAO}</p>
-                  )}
                 </div>
               ) : (
                 // Perfil de familia e de escola decorre do tipo de cadastro:
