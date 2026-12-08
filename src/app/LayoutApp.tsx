@@ -280,7 +280,8 @@ export function LayoutApp() {
         </nav>
 
         <div className="border-t border-cromo-linha px-5 py-4">
-          <BarraPreferencias />
+          {/* A gaveta e estreita em qualquer largura: as tres colunas sempre. */}
+          <BarraPreferencias estreita />
         </div>
 
         {quem && (

@@ -213,8 +213,9 @@ Atualizado em 29/11/2026, na versão v1.0.0, lendo o código — não a memória
   passo manual. O principal ainda é
   `src/servicos/mock/regrasInviolaveis.test.ts`, que verifica as regras
   invioláveis na camada de dados, e não na tela. Os 426 do servidor rodam contra
-  um PostgreSQL 17 de verdade. No navegador, mais 33, com o Playwright: 28 do axe
-  e 5 de teclado (itens 25 e 27)
+  um PostgreSQL 17 de verdade. No navegador, mais 38, com o Playwright: 28 do axe,
+  5 de teclado (itens 25 e 27) e 5 das preferências no celular (correção de
+  07/12/2026, `docs/06`, seção 10)
 - **As seis regras verificadas** em `docs/06`: para cada teste citado, a regra foi
   quebrada de propósito para confirmar que ele falha, e as quebras que não
   derrubaram teste nenhum estão registradas

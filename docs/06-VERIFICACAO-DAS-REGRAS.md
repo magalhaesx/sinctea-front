@@ -1132,3 +1132,24 @@ administração entrava como coordenação.
 
 Cada quebra foi desfeita depois de rodar; a do navegador, com o pacote
 recompilado.
+
+---
+
+## 10. Correção de 07/12/2026 — as preferências no celular
+
+Na tela de entrada, abaixo de 640 px, o rótulo "Preferências" e os três botões
+dividiam uma linha só, que quebrava onde cabia: dois botões numa linha e um na
+outra, desalinhados do rótulo. Agora o rótulo fica numa linha e os três botões
+embaixo, em três colunas iguais; a partir de 640 px, tudo numa linha, como antes.
+A gaveta do menu, estreita em qualquer largura, usa sempre as três colunas
+(`BarraPreferencias estreita`, em `src/componentes/BarraPreferencias.tsx`).
+
+`verificacao/navegador/leiaute.spec.ts` confere, em 360 e 375 px, sem e com
+"Texto maior" e "Alto contraste", que os três botões estão na mesma linha, com a
+mesma largura, e sem rolagem horizontal; e o mesmo na gaveta do menu.
+
+| Quebra | Testes que falharam |
+|---|---|
+| A barra antiga, numa linha só que quebra onde cabe | 5: os quatro da entrada e o da gaveta |
+
+A quebra foi desfeita, e o pacote, recompilado.
